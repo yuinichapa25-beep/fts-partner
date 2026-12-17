@@ -23,9 +23,9 @@
     .tab-btn { padding: 14px 10px; border-radius: 16px; border: 2px solid #e5e7eb; background: #f9fafb; color: var(--primary-dark); font-size: 15px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; }
     .tab-btn span.icon { font-size: 20px; }
     .tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); box-shadow: 0 4px 12px rgba(21, 128, 61, 0.3); }
-    .code-box { background: var(--accent-bg); border: 1.5px dashed #eab308; border-radius: 14px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .code-box { background: var(--accent-bg); border: 1.5px dashed #eab308; border-radius: 14px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 18px; }
     .code-box span { font-size: 14px; color: #854d0e; font-weight: 500; }
-    .code-box strong { font-size: 18px; color: #b45309; }
+    .code-box strong { font-size: 16px; color: #b45309; text-align: right; }
     .form-group { margin-bottom: 15px; }
     label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px; color: #374151; }
     label span.req { color: #dc2626; }
@@ -80,7 +80,7 @@
         <button type="button" class="tab-btn" id="tabLogin" onclick="switchTab('login')"><span class="icon">🔑</span>สมาชิกอยู่แล้ว</button>
       </div>
       <div id="sectionRegister">
-        <div class="code-box"><span>รหัสสมาชิกใหม่ของคุณ:</span><strong id="newMemberCode">FTS-2601</strong></div>
+        <div class="code-box"><span>รหัสสมาชิกใหม่ของคุณ:</span><strong id="newMemberCode">กำลังดึงเลขล่าสุด...</strong></div>
         <form id="registerForm" onsubmit="handleRegister(event)">
           <div class="form-group">
             <label>รหัส หรือ เบอร์โทรผู้แนะนำ (ถ้ามี)</label>
@@ -180,8 +180,20 @@
     </div>
   </div>
   <script>
-    const REST_URL = "https://supabase.co";
+    const REST_URL = "https://" + "svzqgraipzovjcptpmxd" + ".supabase.co/rest/v1";
     const SUPABASE_KEY = "sb_publishable_l8xnJ3R29LWpnvP6PFhnAA_cM6K_Qe2";
+
+    function getAuthHeaders(isWrite) {
+      const h = { apikey: SUPABASE_KEY };
+      if (SUPABASE_KEY.startsWith("eyJ")) {
+        h.Authorization = "Bearer " + SUPABASE_KEY;
+      }
+      if (isWrite) {
+        h["Content-Type"] = "application/json";
+        h.Prefer = "return=minimal";
+      }
+      return h;
+    }
 
     let membersDB = JSON.parse(localStorage.getItem("fts_members") || "[]");
     let ordersDB = JSON.parse(localStorage.getItem("fts_orders") || "[]");
@@ -214,20 +226,16 @@
     }
 
     async function loadMembersFromCloud() {
-      document.getElementById("newMemberCode").innerText = computeNextCode();
+      document.getElementById("newMemberCode").innerText = "กำลังดึงเลขล่าสุด...";
       applyRefFromUrl();
       try {
-        const controller = new AbortController();
-        const timer = setTimeout(function() { controller.abort(); }, 4000);
         const res = await fetch(REST_URL + "/members?select=member_id,name,phone,referrer", {
-          headers: {
-            apikey: SUPABASE_KEY,
-            Authorization: "Bearer " + SUPABASE_KEY
-          },
-          signal: controller.signal
+          headers: getAuthHeaders(false)
         });
-        clearTimeout(timer);
-        if (!res.ok) throw new Error("HTTP " + res.status);
+        if (!res.ok) {
+          const errBody = await res.text();
+          throw new Error("HTTP " + res.status + " " + errBody);
+        }
         const data = await res.json();
         membersDB = (data || []).map(function(row) {
           return {
@@ -238,8 +246,10 @@
           };
         });
         localStorage.setItem("fts_members", JSON.stringify(membersDB));
-      } catch (err) {}
-      document.getElementById("newMemberCode").innerText = computeNextCode();
+        document.getElementById("newMemberCode").innerText = computeNextCode();
+      } catch (err) {
+        document.getElementById("newMemberCode").innerText = computeNextCode() + " (ออฟไลน์: " + err.message + ")";
+      }
       applyRefFromUrl();
     }
 
@@ -303,6 +313,7 @@
       btn.disabled = true;
       btn.innerText = "กำลังบันทึกข้อมูล...";
 
+      await loadMembersFromCloud();
       const newCode = computeNextCode();
       const cleanPhone = document.getElementById("regPhone").value.replace(/[-\s]/g, "");
       const name = document.getElementById("regName").value.trim();
@@ -310,12 +321,7 @@
       try {
         const res = await fetch(REST_URL + "/members", {
           method: "POST",
-          headers: {
-            apikey: SUPABASE_KEY,
-            Authorization: "Bearer " + SUPABASE_KEY,
-            "Content-Type": "application/json",
-            Prefer: "return=minimal"
-          },
+          headers: getAuthHeaders(true),
           body: JSON.stringify({
             member_id: newCode,
             name: name,
@@ -324,15 +330,18 @@
           })
         });
         if (!res.ok) {
-          const errData = await res.json().catch(function() { return {}; });
-          if (errData.code === "23505") {
-            btn.disabled = false;
-            btn.innerText = "ยืนยันสมัคร & เข้าสู่ระบบพาร์ทเนอร์";
-            alert("เบอร์โทรหรือรหัสนี้สมัครไว้แล้วครับ");
-            return;
-          }
+          const errText = await res.text();
+          btn.disabled = false;
+          btn.innerText = "ยืนยันสมัคร & เข้าสู่ระบบพาร์ทเนอร์";
+          alert("บันทึกขึ้นฐานข้อมูลกลางไม่สำเร็จ (" + res.status + "): " + errText);
+          return;
         }
-      } catch (err) {}
+      } catch (err) {
+        btn.disabled = false;
+        btn.innerText = "ยืนยันสมัคร & เข้าสู่ระบบพาร์ทเนอร์";
+        alert("เชื่อมต่อฐานข้อมูลกลางไม่ได้: " + err.message);
+        return;
+      }
 
       const newMember = {
         id: newCode,

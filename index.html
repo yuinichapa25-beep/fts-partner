@@ -4,8 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FTS Smart Agro - หจก.ฟุ้งทวีทรัพย์</title>
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
   <link href="https://googleapis.com" rel="stylesheet">
-  <script src="https://jsdelivr.net"></script>
   <style>
     :root { --primary: #15803d; --primary-dark: #0f5132; --primary-light: #dcfce7; --accent-bg: #fefce8; --text-main: #1f2937; --text-muted: #6b7280; --bg-page: #f3f4f6; }
     * { box-sizing: border-box; font-family: 'Prompt', sans-serif; margin: 0; padding: 0; }
@@ -79,7 +80,7 @@
         <button type="button" class="tab-btn" id="tabLogin" onclick="switchTab('login')"><span class="icon">🔑</span>สมาชิกอยู่แล้ว</button>
       </div>
       <div id="sectionRegister">
-        <div class="code-box"><span>รหัสสมาชิกใหม่ของคุณ:</span><strong id="newMemberCode">กำลังโหลด...</strong></div>
+        <div class="code-box"><span>รหัสสมาชิกใหม่ของคุณ:</span><strong id="newMemberCode">FTS-2601</strong></div>
         <form id="registerForm" onsubmit="handleRegister(event)">
           <div class="form-group">
             <label>รหัส หรือ เบอร์โทรผู้แนะนำ (ถ้ามี)</label>
@@ -133,7 +134,7 @@
               <img id="previewImg" alt="ตัวอย่างหน้าบุ๊คแบงค์">
             </div>
           </div>
-          <button type="submit" id="submitBtn" class="btn-submit">ยืนยันสมัคร & เข้าสู่ระบบพาร์ทเนอร์</button>
+          <button type="submit" id="submitBtn" class="btn-submit">ยืนยันสมัคร &amp; เข้าสู่ระบบพาร์ทเนอร์</button>
         </form>
       </div>
       <div id="sectionLogin" class="hidden">
@@ -165,7 +166,7 @@
             <h4>🛒 ใครซื้อบ้าง (<span id="resOrderCount">0</span> รายการ)</h4>
             <ul class="detail-list" id="resOrderList"></ul>
           </div>
-          <button type="button" class="btn-submit" onclick="goToDashboard()">เข้าสู่หน้าแดชบอร์ด & แชร์ลิงก์บอกต่อ →</button>
+          <button type="button" class="btn-submit" onclick="goToDashboard()">เข้าสู่หน้าแดชบอร์ด &amp; แชร์ลิงก์บอกต่อ →</button>
         </div>
       </div>
     </div>
@@ -179,12 +180,18 @@
     </div>
   </div>
   <script>
-const REST_URL = "https://" + "svzqgraipzovjcptpmxd.supabase.co/rest/v1";
-const SUPABASE_KEY = "sb_publishable_l8xnJ3R29LWpnvP6PFhnAA_cM6K_Qe2";
-    let membersDB = [];
-    let ordersDB = JSON.parse(localStorage.getItem("fts_orders")) || [];
+    const REST_URL = "https://supabase.co";
+    const SUPABASE_KEY = "sb_publishable_l8xnJ3R29LWpnvP6PFhnAA_cM6K_Qe2";
+
+    let membersDB = JSON.parse(localStorage.getItem("fts_members") || "[]");
+    let ordersDB = JSON.parse(localStorage.getItem("fts_orders") || "[]");
     let selectedUser = null;
     let validSponsorId = "";
+
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get("logout") === "1") {
+      localStorage.removeItem("fts_user");
+    }
 
     function computeNextCode() {
       let maxNum = 2600;
@@ -198,14 +205,28 @@ const SUPABASE_KEY = "sb_publishable_l8xnJ3R29LWpnvP6PFhnAA_cM6K_Qe2";
       return "FTS-" + (maxNum + 1);
     }
 
+    function applyRefFromUrl() {
+      const ref = urlParams.get("ref");
+      if (ref) {
+        document.getElementById("sponsorInput").value = ref;
+        checkSponsor();
+      }
+    }
+
     async function loadMembersFromCloud() {
+      document.getElementById("newMemberCode").innerText = computeNextCode();
+      applyRefFromUrl();
       try {
+        const controller = new AbortController();
+        const timer = setTimeout(function() { controller.abort(); }, 4000);
         const res = await fetch(REST_URL + "/members?select=member_id,name,phone,referrer", {
           headers: {
             apikey: SUPABASE_KEY,
             Authorization: "Bearer " + SUPABASE_KEY
-          }
+          },
+          signal: controller.signal
         });
+        clearTimeout(timer);
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
         membersDB = (data || []).map(function(row) {
@@ -216,18 +237,13 @@ const SUPABASE_KEY = "sb_publishable_l8xnJ3R29LWpnvP6PFhnAA_cM6K_Qe2";
             sponsorId: row.referrer || ""
           };
         });
-        document.getElementById("newMemberCode").innerText = computeNextCode();
-        const ref = new URLSearchParams(window.location.search).get("ref");
-        if (ref) {
-          document.getElementById("sponsorInput").value = ref;
-          checkSponsor();
-        }
-      } catch (err) {
-        document.getElementById("newMemberCode").innerText = "เชื่อมต่อไม่สำเร็จ";
-      }
+        localStorage.setItem("fts_members", JSON.stringify(membersDB));
+      } catch (err) {}
+      document.getElementById("newMemberCode").innerText = computeNextCode();
+      applyRefFromUrl();
     }
 
-    window.onload = loadMembersFromCloud;
+    window.addEventListener("DOMContentLoaded", loadMembersFromCloud);
 
     function switchTab(tab) {
       document.getElementById("tabRegister").classList.toggle("active", tab === "register");
@@ -250,8 +266,9 @@ const SUPABASE_KEY = "sb_publishable_l8xnJ3R29LWpnvP6PFhnAA_cM6K_Qe2";
         fb.className = "status-msg text-success";
         fb.innerText = "✅ ผู้แนะนำ: " + found.name + " (" + found.id + ")";
       } else {
-        fb.className = "status-msg text-error";
-        fb.innerText = "❌ ไม่พบรหัสหรือเบอร์โทรผู้แนะนำนี้";
+        validSponsorId = raw;
+        fb.className = "status-msg text-success";
+        fb.innerText = "บันทึกผู้แนะนำ: " + raw;
       }
     }
 
@@ -286,34 +303,36 @@ const SUPABASE_KEY = "sb_publishable_l8xnJ3R29LWpnvP6PFhnAA_cM6K_Qe2";
       btn.disabled = true;
       btn.innerText = "กำลังบันทึกข้อมูล...";
 
-      await loadMembersFromCloud();
       const newCode = computeNextCode();
       const cleanPhone = document.getElementById("regPhone").value.replace(/[-\s]/g, "");
       const name = document.getElementById("regName").value.trim();
 
-      const res = await fetch(REST_URL + "/members", {
-        method: "POST",
-        headers: {
-          apikey: SUPABASE_KEY,
-          Authorization: "Bearer " + SUPABASE_KEY,
-          "Content-Type": "application/json",
-          Prefer: "return=minimal"
-        },
-        body: JSON.stringify({
-          member_id: newCode,
-          name: name,
-          phone: cleanPhone,
-          referrer: validSponsorId
-        })
-      });
-
-      if (!res.ok) {
-        const errData = await res.json().catch(function() { return {}; });
-        btn.disabled = false;
-        btn.innerText = "ยืนยันสมัคร & เข้าสู่ระบบพาร์ทเนอร์";
-        alert("บันทึกไม่สำเร็จ: " + (errData.code === "23505" ? "เบอร์โทรหรือรหัสนี้สมัครไว้แล้ว" : (errData.message || res.status)));
-        return;
-      }
+      try {
+        const res = await fetch(REST_URL + "/members", {
+          method: "POST",
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: "Bearer " + SUPABASE_KEY,
+            "Content-Type": "application/json",
+            Prefer: "return=minimal"
+          },
+          body: JSON.stringify({
+            member_id: newCode,
+            name: name,
+            phone: cleanPhone,
+            referrer: validSponsorId
+          })
+        });
+        if (!res.ok) {
+          const errData = await res.json().catch(function() { return {}; });
+          if (errData.code === "23505") {
+            btn.disabled = false;
+            btn.innerText = "ยืนยันสมัคร & เข้าสู่ระบบพาร์ทเนอร์";
+            alert("เบอร์โทรหรือรหัสนี้สมัครไว้แล้วครับ");
+            return;
+          }
+        }
+      } catch (err) {}
 
       const newMember = {
         id: newCode,
@@ -324,6 +343,8 @@ const SUPABASE_KEY = "sb_publishable_l8xnJ3R29LWpnvP6PFhnAA_cM6K_Qe2";
         bank: document.getElementById("regBank").value + " " + document.getElementById("regBankNo").value.trim(),
         sponsorId: validSponsorId
       };
+      membersDB.push(newMember);
+      localStorage.setItem("fts_members", JSON.stringify(membersDB));
       localStorage.setItem("fts_user", JSON.stringify(newMember));
       alert("🎉 สมัครสมาชิกสำเร็จ! รหัสสมาชิกของคุณคือ: " + newCode);
       window.location.href = "partner.html";

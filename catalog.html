@@ -145,6 +145,16 @@
       border-radius: 8px;
       cursor: pointer;
     }
+    .clear-link {
+      display: block;
+      margin: 10px auto 0;
+      background: none;
+      border: none;
+      color: #6b7280;
+      font-size: 12px;
+      text-decoration: underline;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -171,10 +181,12 @@
       <div id="memberInfo" style="font-size:13px;color:#374151;margin-bottom:8px;font-weight:600;"></div>
       <div id="summaryItems"></div>
       <div id="summaryTotals" style="margin-top:10px;font-size:14px;font-weight:700;line-height:1.5;"></div>
+      <div id="orderStatus" style="margin-top:8px;font-size:13px;color:#15803d;font-weight:600;"></div>
       <div class="modal-actions">
         <button class="btn-secondary" onclick="closeSummary()">ปิด</button>
-        <button class="btn-primary" onclick="clearCart()">ล้างตะกร้า</button>
+        <button class="btn-primary" onclick="confirmOrder()">ยืนยันสั่งซื้อ</button>
       </div>
+      <button class="clear-link" onclick="clearCart()">ล้างตะกร้า</button>
     </div>
   </div>
 
@@ -191,6 +203,17 @@
     const CART_KEY = "fts_cart";
     let cart = {};
     try { cart = JSON.parse(localStorage.getItem(CART_KEY) || "{}") || {}; } catch (e) { cart = {}; }
+
+    function getMemberLabel() {
+      const savedUser = localStorage.getItem("fts_user");
+      if (!savedUser) return "";
+      try {
+        const u = JSON.parse(savedUser);
+        return `${u.id || ""} ${u.name || ""}`.trim();
+      } catch (e) {
+        return savedUser;
+      }
+    }
 
     function saveCart() {
       localStorage.setItem(CART_KEY, JSON.stringify(cart));
@@ -242,17 +265,10 @@
       const itemsEl = document.getElementById("summaryItems");
       const totalsEl = document.getElementById("summaryTotals");
       const memberEl = document.getElementById("memberInfo");
-      const savedUser = localStorage.getItem("fts_user");
-      if (savedUser) {
-        try {
-          const u = JSON.parse(savedUser);
-          memberEl.textContent = `สมาชิก: ${u.id || ""} ${u.name || ""}`.trim();
-        } catch (e) {
-          memberEl.textContent = `สมาชิก: ${savedUser}`;
-        }
-      } else {
-        memberEl.textContent = "";
-      }
+      document.getElementById("orderStatus").textContent = "";
+
+      const member = getMemberLabel();
+      memberEl.textContent = member ? `สมาชิก: ${member}` : "";
 
       const selected = PRODUCTS.filter(p => (cart[p.id] || 0) > 0);
       if (selected.length === 0) {
@@ -275,6 +291,46 @@
       }
       document.getElementById("summaryModal").classList.add("open");
     }
+    function confirmOrder() {
+      const selected = PRODUCTS.filter(p => (cart[p.id] || 0) > 0);
+      const statusEl = document.getElementById("orderStatus");
+      if (selected.length === 0) {
+        statusEl.textContent = "กรุณาเลือกสินค้าอย่างน้อย 1 รายการ";
+        return;
+      }
+
+      const member = getMemberLabel() || "-";
+      let sumPrice = 0, sumComm = 0;
+      const lines = selected.map(p => {
+        const q = cart[p.id];
+        const linePrice = q * p.price;
+        sumPrice += linePrice;
+        sumComm += q * p.comm;
+        return `- ${p.id} ${p.name} x${q} = ${linePrice.toLocaleString()} บ.`;
+      });
+
+      const order = {
+        member,
+        items: selected.map(p => ({ id: p.id, name: p.name, qty: cart[p.id], price: p.price, comm: p.comm })),
+        totalPrice: sumPrice,
+        totalComm: sumComm,
+        createdAt: new Date().toISOString()
+      };
+      localStorage.setItem("fts_last_order", JSON.stringify(order));
+
+      const summaryText = [
+        "สรุปคำสั่งซื้อ FTS Smart Agro",
+        `สมาชิก: ${member}`,
+        ...lines,
+        `ยอดรวม: ${sumPrice.toLocaleString()} บาท`,
+        `ค่าคอมรวม: ${sumComm.toLocaleString()} บาท`
+      ].join("\n");
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(summaryText).catch(() => {});
+      }
+      statusEl.textContent = "บันทึกคำสั่งซื้อและคัดลอกสรุปแล้ว";      window.location.href = "order.html";
+    }
 
     function closeSummary() {
       document.getElementById("summaryModal").classList.remove("open");
@@ -291,3 +347,4 @@
   </script>
 </body>
 </html>
+

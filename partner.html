@@ -1,138 +1,192 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FTS Partner - แดชบอร์ดพาร์ทเนอร์ฟุ้งทวีทรัพย์</title>
-<link href="https://googleapis.com" rel="stylesheet">
-<style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:'Prompt',sans-serif}
-body{background:#f8fafc;color:#1e293b;line-height:1.5;padding-bottom:40px}
-.head{background:linear-gradient(145deg,#0a2e18,#14532d 60%,#166534);color:#fff;padding:24px 20px 36px;border-radius:0 0 28px 28px}
-.nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
-.back{color:#fff;text-decoration:none;font-size:.85rem;background:rgba(255,255,255,.15);padding:6px 14px;border-radius:50px;border:none;cursor:pointer}
-.tag{font-size:.8rem;color:#fde047;font-weight:500}
-.u-info{display:flex;align-items:center;gap:14px}
-.avatar{width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,#fde047,#eab308);color:#14532d;display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:700;border:2px solid #fff;flex-shrink:0}
-.u-det h1{font-size:1.15rem;font-weight:600;margin-bottom:2px}
-.badge{display:inline-block;background:rgba(255,255,255,.2);padding:2px 12px;border-radius:50px;font-size:.82rem;color:#dcfce7}
-.container{max-width:460px;margin:0 auto;padding:0 18px}
-.card{background:#fff;border-radius:20px;padding:20px;margin-bottom:16px;box-shadow:0 4px 15px rgba(0,0,0,.04);border:1px solid #e2e8f0}
-.top-card{margin-top:-22px}
-.c-title{font-size:.95rem;font-weight:600;color:#14532d;margin-bottom:12px}
-.s-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.s-item{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:14px;padding:14px 10px;text-align:center}
-.s-item span{display:block;font-size:.8rem;color:#64748b;margin-bottom:4px}
-.s-item strong{font-size:1.3rem;color:#14532d;font-weight:700}
-.wallet{font-size:2rem;font-weight:700;color:#ca8a04;margin:4px 0 14px}
-.btn{display:block;width:100%;text-align:center;text-decoration:none;border:none;padding:14px;border-radius:14px;font-size:.96rem;font-weight:600;cursor:pointer;margin-bottom:10px}
-.b-order{background:linear-gradient(135deg,#16a34a,#15803d);color:#fff}
-.b-share{background:linear-gradient(135deg,#f97316,#ea580c);color:#fff}
-.b-pay{background:#fefce8;color:#854d0e;border:1.5px solid #eab308;margin-bottom:0}
-.l-box{display:flex;gap:8px;margin-top:10px}
-.l-box input{flex:1;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:.82rem;background:#f8fafc}
-.b-copy{background:#14532d;color:#fff;border:none;padding:0 16px;border-radius:10px;font-size:.85rem;font-weight:600;cursor:pointer}
-.r-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed #e2e8f0;font-size:.85rem}
-.r-row:last-child{border-bottom:none}
-.r-row strong{color:#16a34a}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>แดชบอร์ดสมาชิก - FTS Smart Agro</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f4f7f5; color: #1f2937; padding-bottom: 28px; }
+    header {
+      background: #14532d;
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    header h1 { margin: 0; font-size: 16px; }
+    .logout-btn {
+      background: rgba(255,255,255,0.18);
+      color: #fff;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .wrap { max-width: 680px; margin: 0 auto; padding: 12px; }
+    .box {
+      background: #fff;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+    .box h2 { margin: 0 0 8px; font-size: 15px; color: #14532d; }
+    .summary {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 13px;
+      line-height: 1.6;
+      margin-bottom: 10px;
+    }
+    .nav-btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      text-decoration: none;
+      background: #15803d;
+      color: #fff;
+      font-weight: 700;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 15px;
+    }
+    .rate-list { font-size: 13px; line-height: 1.75; color: #374151; }
+    label { display: block; font-size: 13px; font-weight: 600; margin: 8px 0 4px; }
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+    }
+    .save-btn {
+      width: 100%;
+      margin-top: 10px;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: #15803d;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .msg { margin-top: 8px; font-size: 12px; color: #15803d; font-weight: 600; }
+  </style>
 </head>
 <body>
-<header class="head">
-<div class="nav">
-<button type="button" class="back" onclick="logoutUser()">← ออกจากระบบ</button>
-<span class="tag">FTS SMART AGRO</span>
-</div>
-<div class="u-info">
-<div class="avatar" id="av">F</div>
-<div class="u-det">
-<h1 id="uName">กำลังตรวจสอบสมาชิก...</h1>
-<span class="badge" id="uId">รหัสสมาชิก: -</span>
-</div>
-</div>
-</header>
-<div class="container">
-<div class="card top-card">
-<div class="c-title">📊 ยอดแนะนำปุ๋ยเดือนนี้</div>
-<div class="s-grid">
-<div class="s-item"><span>ยอดบอกต่อสำเร็จ</span><strong>0 กระสอบ</strong></div>
-<div class="s-item"><span>ลูกค้าที่แนะนำ</span><strong>0 ราย</strong></div>
-</div>
-</div>
-<div class="card">
-<div class="c-title">💰 รายได้ค่ากระสอบสะสม (บาท)</div>
-<div class="wallet">฿ 0.00</div>
-<a href="catalog.html" class="btn b-order">🛒 สั่งซื้อปุ๋ย / เปิดบิลให้ลูกค้า</a>
-<button type="button" class="btn b-share" onclick="copyUrl()">🔗 แชร์ลิงก์บอกต่อ (รับค่ากระสอบ)</button>
-<button type="button" class="btn b-pay" onclick="payout()">🏦 แจ้งโอนเงินค่ากระสอบเข้าบัญชี</button>
-</div>
-<div class="card">
-<div class="c-title">📲 ลิงก์แนะนำพาร์ทเนอร์ของคุณ</div>
-<p style="font-size:.82rem;color:#64748b">ส่งลิงก์นี้ให้เพื่อนเกษตรกรสมัครสมาชิก เมื่อมีการสั่งซื้อปุ๋ย คุณจะได้รับค่ากระสอบทันที</p>
-<div class="l-box">
-<input type="text" id="refUrl" readonly>
-<button type="button" class="b-copy" onclick="copyUrl()">คัดลอก</button>
-</div>
-</div>
-<div class="card">
-<div class="c-title">📋 อัตราค่าตอบแทนพาร์ทเนอร์</div>
-<div class="r-row"><span>ปุ๋ยเม็ด / ปุ๋ยอินทรีย์เคมี (50 กก.)</span><strong>30 - 50 บาท / กระสอบ</strong></div>
-<div class="r-row"><span>กลุ่มธาตุอาหารเสริม / ฮอร์โมน</span><strong>20 - 40 บาท / ชุด</strong></div>
-</div>
-</div>
-<script>
-function logoutUser(){
-  localStorage.removeItem('fts_user');
-  localStorage.clear();
-  sessionStorage.clear();
-  window.location.replace('index.html?logout=1&t=' + Date.now());
-}
+  <header>
+    <h1>พาร์ทเนอร์ FTS Smart Agro</h1>
+    <button type="button" class="logout-btn" onclick="logoutPartner()">ออกจากระบบ</button>
+  </header>
 
-window.onload = function(){
-  const raw = localStorage.getItem('fts_user');
-  if(!raw){
-    window.location.replace('index.html?logout=1');
-    return;
-  }
-  let u = null;
-  try {
-    u = JSON.parse(raw);
-  } catch (e) {
-    logoutUser();
-    return;
-  }
-  if(!u || (!u.id && !u.name)){
-    logoutUser();
-    return;
-  }
-  const id = u.id || '-';
-  const name = u.name || 'พาร์ทเนอร์ฟุ้งทวีทรัพย์';
-  document.getElementById('uName').innerText = name;
-  document.getElementById('uId').innerText = 'รหัสสมาชิก: ' + id;
-  document.getElementById('av').innerText = name.trim().charAt(0) || 'F';
-  document.getElementById('refUrl').value = window.location.origin + '/index.html?ref=' + encodeURIComponent(id);
-};
+  <div class="wrap">
+    <div class="box">
+      <h2>ข้อมูลสมาชิก</h2>
+      <div id="memberInfo" class="summary"></div>
+      <a href="catalog.html?v=13" class="nav-btn">เปิดแคตตาล็อกสินค้า</a>
+    </div>
 
-function copyUrl(){
-  const el = document.getElementById('refUrl');
-  el.select();
-  el.setSelectionRange(0, 99999);
-  if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(el.value).then(function(){
-      alert('✅ คัดลอกลิงก์บอกต่อเรียบร้อยแล้ว! นำไปวางส่งใน LINE ได้เลยครับ');
-    }).catch(function(){
-      document.execCommand('copy');
-      alert('✅ คัดลอกลิงก์บอกต่อเรียบร้อยแล้ว! นำไปวางส่งใน LINE ได้เลยครับ');
-    });
-  } else {
-    document.execCommand('copy');
-    alert('✅ คัดลอกลิงก์บอกต่อเรียบร้อยแล้ว! นำไปวางส่งใน LINE ได้เลยครับ');
-  }
-}
+    <div class="box">
+      <h2>สิทธิประโยชน์ผู้แนะนำ (เห็นเฉพาะสมาชิก)</h2>
+      <div id="partnerRefSummary" class="summary"></div>
+      <div style="font-size:13px;font-weight:700;margin-bottom:4px;">เรตค่าแนะนำต่อกระสอบ (50 กก.)</div>
+      <div class="rate-list">
+        • P01 ปุ๋ยตราหงส์มรกต 15-3-3 — <b>20 บาท/กระสอบ</b><br>
+        • P02 ปุ๋ยตราหงส์มรกต 19-4-4 — <b>20 บาท/กระสอบ</b><br>
+        • P03 ปุ๋ยตราหงส์มรกต 30-3-3 — <b>20 บาท/กระสอบ</b><br>
+        • P04 ปุ๋ยตราเหยี่ยวดาวทอง 16-16-16 — <b>20 บาท/กระสอบ</b><br>
+        • P05 ปุ๋ยตราเหยี่ยวดาวทอง 5-5-25 — <b>20 บาท/กระสอบ</b><br>
+        • P06 ปุ๋ยตราเหยี่ยวดาวทอง 14-8-24 — <b>20 บาท/กระสอบ</b>
+      </div>
+    </div>
 
-function payout(){
-  alert('📩 ส่งคำขอแจ้งโอนค่ากระสอบเรียบร้อยแล้ว แอดมินจะตรวจสอบและโอนเข้าบัญชีให้ครับ');
-}
-</script>
+    <div class="box">
+      <h2>บัญชีรับค่าแนะนำของฉัน</h2>
+      <label for="myBankName">ธนาคาร</label>
+      <select id="myBankName">
+        <option value="">-- เลือกธนาคาร --</option>
+        <option value="กสิกรไทย">กสิกรไทย</option>
+        <option value="ไทยพาณิชย์">ไทยพาณิชย์</option>
+        <option value="กรุงไทย">กรุงไทย</option>
+        <option value="กรุงเทพ">กรุงเทพ</option>
+        <option value="กรุงศรีอยุธยา">กรุงศรีอยุธยา</option>
+        <option value="ทีทีบี (ttb)">ทีทีบี (ttb)</option>
+        <option value="ออมสิน">ออมสิน</option>
+        <option value="ธ.ก.ส.">ธ.ก.ส.</option>
+        <option value="พร้อมเพย์">พร้อมเพย์</option>
+      </select>
+      <label for="myBankNo">เลขที่บัญชี / เบอร์พร้อมเพย์</label>
+      <input id="myBankNo" type="text" placeholder="เช่น 123-4-56789-0">
+      <label for="myBankAcc">ชื่อบัญชี</label>
+      <input id="myBankAcc" type="text" placeholder="ชื่อ-นามสกุลเจ้าของบัญชี">
+      <button type="button" class="save-btn" onclick="saveMyRefBank()">บันทึกบัญชีรับค่าแนะนำ</button>
+      <div id="myBankMsg" class="msg"></div>
+    </div>
+  </div>
+
+  <script>
+    let myId = "";
+    let myName = "";
+    try {
+      const u = JSON.parse(localStorage.getItem("fts_user") || "null");
+      if (u) {
+        myId = String(u.id || "").trim().toUpperCase();
+        myName = String(u.name || "").trim();
+      }
+    } catch (e) {}
+
+    document.getElementById("memberInfo").innerHTML = myId
+      ? `รหัสสมาชิก: <b>${myId}</b><br>ชื่อสมาชิก: <b>${myName || "-"}</b>`
+      : "ยังไม่ได้เข้าสู่ระบบสมาชิก";
+
+    const orders = JSON.parse(localStorage.getItem("fts_ref_orders") || "[]");
+    const mine = myId ? orders.filter(o => String(o.ref || "").toUpperCase() === myId) : [];
+    const totalQty = mine.reduce((s, o) => s + (o.qty || 0), 0);
+    const totalCredit = mine.reduce((s, o) => s + (o.refCredit || 0), 0);
+
+    document.getElementById("partnerRefSummary").innerHTML = myId
+      ? `รหัสผู้แนะนำของคุณ: <b>${myId}</b><br>ยอดแนะนำสะสม (ในเครื่องนี้): <b>${totalQty.toLocaleString()} กระสอบ</b> (${totalCredit.toLocaleString()} บาท)`
+      : "กรุณาเข้าสู่ระบบสมาชิกเพื่อดูรหัสผู้แนะนำและยอดสะสม";
+
+    const banks = JSON.parse(localStorage.getItem("fts_ref_banks") || "{}");
+    const saved = (myId && banks[myId]) || {};
+    document.getElementById("myBankName").value = saved.bank || "";
+    document.getElementById("myBankNo").value = saved.no || "";
+    document.getElementById("myBankAcc").value = saved.acc || "";
+
+    function saveMyRefBank() {
+      const msg = document.getElementById("myBankMsg");
+      if (!myId) {
+        msg.textContent = "กรุณาเข้าสู่ระบบสมาชิกก่อนบันทึก";
+        return;
+      }
+      const bank = document.getElementById("myBankName").value.trim();
+      const no = document.getElementById("myBankNo").value.trim();
+      const acc = document.getElementById("myBankAcc").value.trim();
+      if (!bank || !no || !acc) {
+        msg.textContent = "กรุณากรอกข้อมูลบัญชีให้ครบทุกช่อง";
+        return;
+      }
+      const map = JSON.parse(localStorage.getItem("fts_ref_banks") || "{}");
+      map[myId] = { bank, no, acc };
+      localStorage.setItem("fts_ref_banks", JSON.stringify(map));
+      msg.textContent = `บันทึกบัญชีของรหัส ${myId} เรียบร้อยแล้ว`;
+    }
+
+    function logoutPartner() {
+      localStorage.removeItem("fts_user");
+      window.location.href = "index.html";
+    }
+  </script>
 </body>
 </html>

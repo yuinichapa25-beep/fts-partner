@@ -1,0 +1,90 @@
+html
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>สั่งซื้อปุ๋ย - FTS Smart Agro</title>
+<link href="https://googleapis.com" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Prompt',sans-serif}
+body{background:#f8fafc;color:#1e293b;padding-bottom:110px}
+.top{background:#14532d;color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
+.back{color:#fff;text-decoration:none;font-size:.85rem;background:rgba(255,255,255,.15);padding:6px 12px;border-radius:8px}
+.container{max-width:460px;margin:0 auto;padding:16px}
+.ref-bar{background:#fefce8;border:1px dashed #eab308;padding:10px 14px;border-radius:12px;margin-bottom:16px;font-size:.85rem;color:#854d0e;display:flex;justify-content:space-between;align-items:center}
+.ref-bar input{width:130px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:.85rem;text-align:center;font-weight:600}
+.p-card{background:#fff;border-radius:16px;padding:16px;margin-bottom:12px;border:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.p-info h3{font-size:1rem;color:#14532d;margin-bottom:2px}
+.p-info p{font-size:.8rem;color:#64748b;margin-bottom:6px}
+.p-price{font-size:1.05rem;font-weight:700;color:#16a34a}
+.qty-box{display:flex;align-items:center;gap:8px;background:#f1f5f9;padding:4px;border-radius:10px}
+.qty-btn{width:30px;height:30px;border:none;background:#fff;border-radius:8px;font-size:1.1rem;font-weight:700;color:#14532d;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.qty-val{width:28px;text-align:center;font-weight:600;font-size:.95rem}
+.cart-bar{position:fixed;bottom:0;left:0;right:0;background:#fff;padding:14px 20px;box-shadow:0 -4px 15px rgba(0,0,0,.08);display:flex;justify-content:space-between;align-items:center;z-index:20}
+.total-txt small{display:block;font-size:.78rem;color:#64748b}
+.total-txt strong{font-size:1.25rem;color:#14532d}
+.btn-checkout{background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border:none;padding:12px 22px;border-radius:12px;font-size:.95rem;font-weight:600;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="top">
+<a href="partner.html" class="back">← กลับหน้าหลัก</a>
+<h1 style="font-size:1.05rem">🛒 แค็ตตาล็อกสั่งซื้อปุ๋ย</h1>
+<div style="width:60px"></div>
+</div>
+<div class="container">
+<div class="ref-bar">
+<span>รหัสพาร์ทเนอร์ผู้ดูแล:</span>
+<input type="text" id="partnerId" placeholder="เช่น FTS-2601">
+</div>
+<div id="productList"></div>
+</div>
+<div class="cart-bar">
+<div class="total-txt">
+<small>รวมทั้งหมด (<span id="totalBags">0</span> รายการ)</small>
+<strong id="totalPrice">฿ 0</strong>
+</div>
+<button type="button" class="btn-checkout" onclick="checkout()">ยืนยันสั่งซื้อ →</button>
+</div>
+<script>
+const products=[
+{id:1,name:'ปุ๋ยตราหงส์มรกต (50 กก.)',desc:'สูตรเร่งต้น ใบเขียวเข้ม แตกกอดี',price:650},
+{id:2,name:'ปุ๋ยตราเหยี่ยวดาวทอง (50 กก.)',desc:'สูตรบำรุงผล เพิ่มน้ำหนัก หวานกรอบ',price:680},
+{id:3,name:'อะมิโน-ฮิวมิค พลัส (1 ลิตร)',desc:'ฟื้นฟูดิน ระเบิดราก ดูดซึมไว',price:390},
+{id:4,name:'ชุด 5 พลัง บำรุงพืชครบวงจร',desc:'เร่งดอก ขั้วเหนียว ป้องกันโรคพืช',price:890},
+{id:5,name:'ปุ๋ยอินทรีย์เคมี แปดทิศ (50 กก.)',desc:'ปรับโครงสร้างดิน ใช้ได้กับพืชทุกชนิด',price:590}
+];
+let cart={};
+window.onload=function(){
+let u=localStorage.getItem('fts_user');
+if(u){document.getElementById('partnerId').value=JSON.parse(u).id||''}
+render();
+};
+function render(){
+let html='';
+products.forEach(p=>{
+let q=cart[p.id]||0;
+html+=`<div class="p-card"><div class="p-info"><h3>${p.name}</h3><p>${p.desc}</p><div class="p-price">฿ ${p.price.toLocaleString()}</div></div><div class="qty-box"><button class="qty-btn" onclick="upd(${p.id},-1)">-</button><span class="qty-val">${q}</span><button class="qty-btn" onclick="upd(${p.id},1)">+</button></div></div>`;
+});
+document.getElementById('productList').innerHTML=html;
+}
+function upd(id,d){
+cart[id]=Math.max(0,(cart[id]||0)+d);
+render();
+let bags=0,sum=0;
+products.forEach(p=>{let q=cart[p.id]||0;bags+=q;sum+=q*p.price});
+document.getElementById('totalBags').innerText=bags;
+document.getElementById('totalPrice').innerText='฿ '+sum.toLocaleString();
+}
+function checkout(){
+let bags=0,sum=0,lines=[];
+products.forEach(p=>{let q=cart[p.id]||0;if(q>0){bags+=q;sum+=q*p.price;lines.push(`- ${p.name} x ${q}`)}});
+if(bags===0){alert('กรุณากดปุ่ม + เลือกสินค้าอย่างน้อย 1 รายการครับ');return}
+let pid=document.getElementById('partnerId').value||'ไม่มีรหัส';
+let msg=`🛒 ใบสั่งซื้อปุ๋ย FTS Smart Agro\nรหัสพาร์ทเนอร์: ${pid}\n${lines.join('\n')}\nรวม: ${bags} รายการ | ยอดเงิน: ${sum.toLocaleString()} บาท`;
+alert('✅ สรุปรายการสั่งซื้อเรียบร้อย!\n\n'+msg+'\n\n(คัดลอกข้อความนี้ส่งเข้าแชท LINE เพื่อยืนยันจัดส่งได้เลยครับ)');
+}
+</script>
+</body>
+</html>

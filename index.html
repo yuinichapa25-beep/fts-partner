@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FTS Smart Agro - หจก.ฟุ้งทวีทรัพย์</title>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    :root { --primary: #15803d; --primary-dark: #0f5132; --primary-light: #dcfce7; --accent-bg: #fefce8; --text-main: #1f2937; --text-muted: #6b7280; --bg-page: #f3f4f6; }
+    * { box-sizing: border-box; font-family: 'Prompt', sans-serif; margin: 0; padding: 0; }
+    body { background-color: var(--bg-page); color: var(--text-main); padding-bottom: 40px; }
+    .hero { background: linear-gradient(135deg, #064e3b 0%, #15803d 100%); color: white; text-align: center; padding: 36px 20px 60px; border-bottom-left-radius: 28px; border-bottom-right-radius: 28px; }
+    .badge { display: inline-block; border: 1px solid rgba(250, 204, 21, 0.5); background: rgba(255, 255, 255, 0.1); color: #fde047; font-size: 12px; padding: 4px 14px; border-radius: 20px; margin-bottom: 12px; letter-spacing: 1px; }
+    .hero h1 { font-size: 28px; font-weight: 700; margin-bottom: 6px; }
+    .hero p.subtitle { font-size: 16px; color: #d1fae5; margin-bottom: 12px; }
+    .hero p.quote { font-size: 13px; color: #a7f3d0; font-style: italic; max-width: 340px; margin: 0 auto; line-height: 1.5; }
+    .container { max-width: 480px; margin: -35px auto 0; padding: 0 16px; }
+    .card { background: white; border-radius: 24px; padding: 24px 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.06); margin-bottom: 20px; }
+    .card-title { text-align: center; font-size: 18px; font-weight: 600; color: var(--primary-dark); margin-bottom: 16px; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+    .tab-btn { padding: 14px 10px; border-radius: 16px; border: 2px solid #e5e7eb; background: #f9fafb; color: var(--primary-dark); font-size: 15px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .tab-btn span.icon { font-size: 20px; }
+    .tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); box-shadow: 0 4px 12px rgba(21, 128, 61, 0.3); }
+    .code-box { background: var(--accent-bg); border: 1.5px dashed #eab308; border-radius: 14px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .code-box span { font-size: 14px; color: #854d0e; font-weight: 500; }
+    .code-box strong { font-size: 18px; color: #b45309; }
+    .form-group { margin-bottom: 15px; }
+    label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px; color: #374151; }
+    label span.req { color: #dc2626; }
+    input[type="text"], input[type="tel"], select { width: 100%; padding: 12px 14px; border: 1.5px solid #d1d5db; border-radius: 12px; font-size: 15px; outline: none; }
+    .crop-options { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .crop-tag { padding: 6px 12px; border-radius: 20px; border: 1px solid #d1d5db; background: #f9fafb; font-size: 13px; cursor: pointer; }
+    .crop-tag.selected { background: var(--primary-light); border-color: var(--primary); color: var(--primary-dark); font-weight: 600; }
+    .upload-box { border: 2px dashed #9ca3af; border-radius: 14px; padding: 16px; text-align: center; background: #f9fafb; cursor: pointer; }
+    .upload-box p { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+    #previewImg { max-width: 100%; max-height: 180px; border-radius: 10px; display: none; margin: 10px auto 0; }
+    .status-msg { font-size: 13px; margin-top: 6px; font-weight: 500; }
+    .text-success { color: #16a34a; }
+    .text-error { color: #dc2626; }
+    .btn-submit { width: 100%; background: var(--primary-dark); color: white; border: none; padding: 15px; border-radius: 14px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 14px; }
+    .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+    .member-result { background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 18px; padding: 18px 16px; margin-top: 16px; display: none; }
+    .member-header { border-bottom: 1px solid #bbf7d0; padding-bottom: 12px; margin-bottom: 14px; }
+    .member-header h3 { color: var(--primary-dark); font-size: 18px; font-weight: 700; }
+    .member-header span { font-size: 13px; color: #15803d; font-weight: 600; background: #dcfce7; padding: 2px 10px; border-radius: 12px; display: inline-block; margin-top: 4px; }
+    .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .stat-box { background: white; border: 1px solid #bbf7d0; border-radius: 14px; padding: 12px; text-align: center; }
+    .stat-box .label { font-size: 12px; color: #4b5563; margin-bottom: 4px; }
+    .stat-box .val { font-size: 20px; font-weight: 700; color: #15803d; }
+    .stat-box .val.money { color: #b45309; }
+    .detail-section { background: white; border: 1px solid #e5e7eb; border-radius: 14px; padding: 12px; margin-bottom: 12px; }
+    .detail-section h4 { font-size: 14px; color: var(--primary-dark); margin-bottom: 8px; }
+    .detail-list { list-style: none; font-size: 13px; color: #374151; }
+    .detail-list li { padding: 8px 0; border-bottom: 1px dashed #e5e7eb; display: flex; justify-content: space-between; align-items: center; }
+    .detail-list li:last-child { border-bottom: none; padding-bottom: 0; }
+    .empty-note { font-size: 12px; color: #9ca3af; text-align: center; padding: 8px 0; }
+    .profile-card h2 { font-size: 17px; color: var(--primary-dark); margin-bottom: 10px; }
+    .profile-card p { font-size: 14px; color: #4b5563; line-height: 1.6; margin-bottom: 14px; }
+    .feature-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .feature-item { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 14px; padding: 12px; }
+    .feature-item h4 { font-size: 14px; color: var(--primary-dark); margin-bottom: 4px; }
+    .feature-item p { font-size: 12px; color: #6b7280; margin: 0; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="hero">
+    <div class="badge">FTS SMART AGRO</div>
+    <h1>หจก.ฟุ้งทวีทรัพย์</h1>
+    <p class="subtitle">นวัตกรรมปุ๋ยคุณภาพเพื่อเกษตรกรยุคใหม่</p>
+    <p class="quote">"ปุ๋ยขยัน ทำงานทุกเม็ด ลดต้นทุน เพิ่มผลผลิต สร้างรายได้ยั่งยืน"</p>
+  </div>
+  <div class="container">
+    <div class="card">
+      <div class="card-title">เข้าสู่ระบบ FTS Partner</div>
+      <div class="tabs">
+        <button type="button" class="tab-btn active" id="tabRegister" onclick="switchTab('register')"><span class="icon">✨</span>สมัครสมาชิกใหม่</button>
+        <button type="button" class="tab-btn" id="tabLogin" onclick="switchTab('login')"><span class="icon">🔑</span>สมาชิกอยู่แล้ว</button>
+      </div>
+      <div id="sectionRegister">
+        <div class="code-box"><span>รหัสสมาชิกใหม่ของคุณ:</span><strong id="newMemberCode">กำลังโหลด...</strong></div>
+        <form id="registerForm" onsubmit="handleRegister(event)">
+          <div class="form-group">
+            <label>รหัส หรือ เบอร์โทรผู้แนะนำ (ถ้ามี)</label>
+            <input type="text" id="sponsorInput" placeholder="ระบุรหัส (เช่น FTS-2601) หรือเบอร์โทร" oninput="checkSponsor()">
+            <div id="sponsorFeedback" class="status-msg"></div>
+          </div>
+          <div class="form-group">
+            <label>ชื่อ - นามสกุล <span class="req">*</span></label>
+            <input type="text" id="regName" required placeholder="กรอกชื่อและนามสกุล">
+          </div>
+          <div class="form-group">
+            <label>เบอร์โทรศัพท์ <span class="req">*</span></label>
+            <input type="tel" id="regPhone" required placeholder="เช่น 081-234-5678">
+          </div>
+          <div class="form-group">
+            <label>จังหวัด / พื้นที่ <span class="req">*</span></label>
+            <input type="text" id="regProvince" required placeholder="เช่น กาญจนบุรี, สุพรรณบุรี">
+          </div>
+          <div class="form-group">
+            <label>ปลูกพืชอะไร <span class="req">*</span> (กดเลือกหรือพิมพ์เพิ่มได้)</label>
+            <div class="crop-options">
+              <div class="crop-tag" onclick="toggleCrop(this, 'ข้าว')">🌾 ข้าว</div>
+              <div class="crop-tag" onclick="toggleCrop(this, 'อ้อย')">🎋 อ้อย</div>
+              <div class="crop-tag" onclick="toggleCrop(this, 'มันสำปะหลัง')">🥔 มันสำปะหลัง</div>
+              <div class="crop-tag" onclick="toggleCrop(this, 'ยางพารา')">🌳 ยางพารา</div>
+              <div class="crop-tag" onclick="toggleCrop(this, 'ปาล์มน้ำมัน')">🌴 ปาล์มน้ำมัน</div>
+              <div class="crop-tag" onclick="toggleCrop(this, 'พืชผัก/ผลไม้')">🥬 พืชผัก/ผลไม้</div>
+            </div>
+            <input type="text" id="regCrops" required placeholder="ระบุพืชที่ปลูก">
+          </div>
+          <div class="form-group">
+            <label>ธนาคาร และ เลขที่บัญชี (รับค่ากระสอบ) <span class="req">*</span></label>
+            <select id="regBank" required style="margin-bottom: 8px;">
+              <option value="">-- เลือกธนาคาร --</option>
+              <option value="ธ.ก.ส.">ธ.ก.ส. (เพื่อการเกษตรและสหกรณ์การเกษตร)</option>
+              <option value="กสิกรไทย">ธนาคารกสิกรไทย</option>
+              <option value="ไทยพาณิชย์">ธนาคารไทยพาณิชย์</option>
+              <option value="กรุงไทย">ธนาคารกรุงไทย</option>
+              <option value="กรุงเทพ">ธนาคารกรุงเทพ</option>
+              <option value="ออมสิน">ธนาคารออมสิน</option>
+            </select>
+            <input type="tel" id="regBankNo" required placeholder="กรอกเลขที่บัญชีธนาคาร">
+          </div>
+          <div class="form-group">
+            <label>อัปโหลดรูปหน้าสมุดบัญชี (Book Bank) <span class="req">*</span></label>
+            <div class="upload-box" onclick="document.getElementById('bookBankFile').click()">
+              <div style="font-size: 24px;">📸</div>
+              <div style="font-size: 14px; font-weight: 600; color: var(--primary-dark);">แตะเพื่อเลือกรูปหน้าบุ๊คแบงค์</div>
+              <p>รองรับไฟล์รูปภาพ JPG, PNG เพื่อยืนยันรับโอนค่ากระสอบ</p>
+              <input type="file" id="bookBankFile" accept="image/*" required style="display:none;" onchange="previewBookBank(event)">
+              <img id="previewImg" alt="ตัวอย่างหน้าบุ๊คแบงค์">
+            </div>
+          </div>
+          <button type="submit" id="submitBtn" class="btn-submit">ยืนยันสมัคร & เข้าสู่ระบบพาร์ทเนอร์</button>
+        </form>
+      </div>
+      <div id="sectionLogin" class="hidden">
+        <div class="form-group">
+          <label>กรอกเบอร์โทรศัพท์ หรือ รหัสสมาชิก</label>
+          <input type="text" id="loginInput" placeholder="เช่น FTS-2601 หรือ 0812345678" oninput="searchExistingMember()">
+          <div id="loginFeedback" class="status-msg"></div>
+        </div>
+        <div id="memberResultCard" class="member-result">
+          <div class="member-header">
+            <h3 id="resName">ชื่อ - นามสกุล</h3>
+            <span id="resCode">รหัสสมาชิก: FTS-2601</span>
+          </div>
+          <div class="stats-row">
+            <div class="stat-box">
+              <div class="label">ยอดบอกต่อสำเร็จ</div>
+              <div class="val"><span id="resBags">0</span> กระสอบ</div>
+            </div>
+            <div class="stat-box">
+              <div class="label">รายได้ค่ากระสอบสะสม</div>
+              <div class="val money">฿<span id="resMoney">0.00</span></div>
+            </div>
+          </div>
+          <div class="detail-section">
+            <h4>👥 แนะนำใครบ้าง (<span id="resRefCount">0</span> คน)</h4>
+            <ul class="detail-list" id="resRefList"></ul>
+          </div>
+          <div class="detail-section">
+            <h4>🛒 ใครซื้อบ้าง (<span id="resOrderCount">0</span> รายการ)</h4>
+            <ul class="detail-list" id="resOrderList"></ul>
+          </div>
+          <button type="button" class="btn-submit" onclick="goToDashboard()">เข้าสู่หน้าแดชบอร์ด & แชร์ลิงก์บอกต่อ →</button>
+        </div>
+      </div>
+    </div>
+    <div class="card profile-card">
+      <h2>🏢 โปรไฟล์บริษัท หจก.ฟุ้งทวีทรัพย์</h2>
+      <p>หจก.ฟุ้งทวีทรัพย์ (FTS Smart Agro) ผู้นำด้านผลิตภัณฑ์ปุ๋ยและธาตุอาหารพืชสูตรเข้มข้น พัฒนาขึ้นเพื่อเกษตรกรไทย ช่วยฟื้นฟูสภาพดิน และเพิ่มผลผลิตอย่างเห็นผลจริง</p>
+      <div class="feature-grid">
+        <div class="feature-item"><h4>🌱 สูตรเข้มข้นพิเศษ</h4><p>ธาตุอาหารครบ ดูดซึมไว พืชโตเร็ว ใบเขียวทน</p></div>
+        <div class="feature-item"><h4>💰 รับค่ากระสอบทันที</h4><p>บอกต่อปุ๋ยคุณภาพ สร้างรายได้เสริมเข้าบัญชีตรง</p></div>
+      </div>
+    </div>
+  </div>
+  <script>
+const REST_URL = "https://" + "svzqgraipzovjcptpmxd.supabase.co/rest/v1";
+const SUPABASE_KEY = "sb_publishable_l8xnJ3R29LWpnvP6PFhnAA_cM6K_Qe2";
+    let membersDB = [];
+    let ordersDB = JSON.parse(localStorage.getItem("fts_orders")) || [];
+    let selectedUser = null;
+    let validSponsorId = "";
+
+    function computeNextCode() {
+      let maxNum = 2600;
+      membersDB.forEach(function(m) {
+        const match = String(m.id || "").match(/^FTS-(\d+)$/i);
+        if (match) {
+          const n = parseInt(match[1], 10);
+          if (n > maxNum) maxNum = n;
+        }
+      });
+      return "FTS-" + (maxNum + 1);
+    }
+
+    async function loadMembersFromCloud() {
+      try {
+        const res = await fetch(REST_URL + "/members?select=member_id,name,phone,referrer", {
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: "Bearer " + SUPABASE_KEY
+          }
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        membersDB = (data || []).map(function(row) {
+          return {
+            id: row.member_id,
+            name: row.name,
+            phone: row.phone,
+            sponsorId: row.referrer || ""
+          };
+        });
+        document.getElementById("newMemberCode").innerText = computeNextCode();
+        const ref = new URLSearchParams(window.location.search).get("ref");
+        if (ref) {
+          document.getElementById("sponsorInput").value = ref;
+          checkSponsor();
+        }
+      } catch (err) {
+        document.getElementById("newMemberCode").innerText = "เชื่อมต่อไม่สำเร็จ";
+      }
+    }
+
+    window.onload = loadMembersFromCloud;
+
+    function switchTab(tab) {
+      document.getElementById("tabRegister").classList.toggle("active", tab === "register");
+      document.getElementById("tabLogin").classList.toggle("active", tab === "login");
+      document.getElementById("sectionRegister").classList.toggle("hidden", tab !== "register");
+      document.getElementById("sectionLogin").classList.toggle("hidden", tab !== "login");
+    }
+
+    function checkSponsor() {
+      const raw = document.getElementById("sponsorInput").value.replace(/[-\s]/g, "").toUpperCase();
+      const fb = document.getElementById("sponsorFeedback");
+      validSponsorId = "";
+      if (!raw) { fb.innerText = ""; return; }
+      const found = membersDB.find(function(m) {
+        return String(m.id).replace("-", "").toUpperCase() === raw ||
+          String(m.phone).replace(/[-\s]/g, "") === raw;
+      });
+      if (found) {
+        validSponsorId = found.id;
+        fb.className = "status-msg text-success";
+        fb.innerText = "✅ ผู้แนะนำ: " + found.name + " (" + found.id + ")";
+      } else {
+        fb.className = "status-msg text-error";
+        fb.innerText = "❌ ไม่พบรหัสหรือเบอร์โทรผู้แนะนำนี้";
+      }
+    }
+
+    function toggleCrop(el, cropName) {
+      el.classList.toggle("selected");
+      const input = document.getElementById("regCrops");
+      let current = input.value.split(",").map(function(s) { return s.trim(); }).filter(function(s) { return s !== ""; });
+      if (el.classList.contains("selected")) {
+        if (!current.includes(cropName)) current.push(cropName);
+      } else {
+        current = current.filter(function(item) { return item !== cropName; });
+      }
+      input.value = current.join(", ");
+    }
+
+    function previewBookBank(event) {
+      const file = event.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const img = document.getElementById("previewImg");
+          img.src = e.target.result;
+          img.style.display = "block";
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const btn = document.getElementById("submitBtn");
+      btn.disabled = true;
+      btn.innerText = "กำลังบันทึกข้อมูล...";
+
+      await loadMembersFromCloud();
+      const newCode = computeNextCode();
+      const cleanPhone = document.getElementById("regPhone").value.replace(/[-\s]/g, "");
+      const name = document.getElementById("regName").value.trim();
+
+      const res = await fetch(REST_URL + "/members", {
+        method: "POST",
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: "Bearer " + SUPABASE_KEY,
+          "Content-Type": "application/json",
+          Prefer: "return=minimal"
+        },
+        body: JSON.stringify({
+          member_id: newCode,
+          name: name,
+          phone: cleanPhone,
+          referrer: validSponsorId
+        })
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(function() { return {}; });
+        btn.disabled = false;
+        btn.innerText = "ยืนยันสมัคร & เข้าสู่ระบบพาร์ทเนอร์";
+        alert("บันทึกไม่สำเร็จ: " + (errData.code === "23505" ? "เบอร์โทรหรือรหัสนี้สมัครไว้แล้ว" : (errData.message || res.status)));
+        return;
+      }
+
+      const newMember = {
+        id: newCode,
+        name: name,
+        phone: cleanPhone,
+        province: document.getElementById("regProvince").value.trim(),
+        crops: document.getElementById("regCrops").value.trim(),
+        bank: document.getElementById("regBank").value + " " + document.getElementById("regBankNo").value.trim(),
+        sponsorId: validSponsorId
+      };
+      localStorage.setItem("fts_user", JSON.stringify(newMember));
+      alert("🎉 สมัครสมาชิกสำเร็จ! รหัสสมาชิกของคุณคือ: " + newCode);
+      window.location.href = "partner.html";
+    }
+
+    function searchExistingMember() {
+      const raw = document.getElementById("loginInput").value.replace(/[-\s]/g, "").toUpperCase();
+      const fb = document.getElementById("loginFeedback");
+      const card = document.getElementById("memberResultCard");
+      if (!raw) { fb.innerText = ""; card.style.display = "none"; selectedUser = null; return; }
+      const found = membersDB.find(function(m) {
+        return String(m.id).replace("-", "").toUpperCase() === raw ||
+          String(m.phone).replace(/[-\s]/g, "") === raw;
+      });
+      if (found) {
+        selectedUser = found;
+        fb.innerText = "";
+        document.getElementById("resName").innerText = found.name;
+        document.getElementById("resCode").innerText = "รหัสสมาชิก: " + found.id + " | โทร: " + found.phone;
+
+        const myReferrals = membersDB.filter(function(m) { return m.sponsorId === found.id; });
+        document.getElementById("resRefCount").innerText = myReferrals.length;
+        const refListEl = document.getElementById("resRefList");
+        refListEl.innerHTML = myReferrals.length === 0
+          ? '<div class="empty-note">ยังไม่มีรายชื่อผู้ที่แนะนำสมัคร</div>'
+          : myReferrals.map(function(p) { return '<li><span>👤 ' + p.name + '</span><strong>' + p.id + '</strong></li>'; }).join("");
+
+        const myOrders = ordersDB.filter(function(o) { return o.refId === found.id; });
+        document.getElementById("resOrderCount").innerText = myOrders.length;
+        const orderListEl = document.getElementById("resOrderList");
+        let totalBags = 0, totalMoney = 0;
+        if (myOrders.length === 0) {
+          orderListEl.innerHTML = '<div class="empty-note">ยังไม่มีรายการสั่งซื้อผ่านรหัสของคุณ</div>';
+        } else {
+          orderListEl.innerHTML = myOrders.map(function(o) {
+            const bags = Number(o.bags) || 0, comm = Number(o.commission) || 0;
+            totalBags += bags; totalMoney += comm;
+            return '<li><span>📦 คุณ' + o.buyerName + ' (' + bags + ' กระสอบ)</span><strong style="color:#15803d;">+฿' + comm.toLocaleString("th-TH") + '</strong></li>';
+          }).join("");
+        }
+        document.getElementById("resBags").innerText = totalBags;
+        document.getElementById("resMoney").innerText = totalMoney.toLocaleString("th-TH", { minimumFractionDigits: 2 });
+        card.style.display = "block";
+      } else {
+        selectedUser = null;
+        card.style.display = "none";
+        fb.className = "status-msg text-error";
+        fb.innerText = "ไม่พบข้อมูล (กรุณากดสมัครสมาชิกใหม่ก่อนครับ)";
+      }
+    }
+
+    function goToDashboard() {
+      if (selectedUser) {
+        localStorage.setItem("fts_user", JSON.stringify(selectedUser));
+        window.location.href = "partner.html";
+      }
+    }
+  </script>
+</body>
+</html>

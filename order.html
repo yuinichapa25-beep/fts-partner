@@ -381,5 +381,39 @@
       }
     });
   </script>
+  <script>
+  window.addEventListener("DOMContentLoaded", () => {
+    const params = new URLSearchParams(window.location.search);
+
+    let items = params.get("order") || params.get("items") || "";
+    let total = params.get("amount") || params.get("total") || "";
+
+    if (!items || !total) {
+      try {
+        const saved = JSON.parse(localStorage.getItem("fts_last_order") || "{}");
+        if (!items && Array.isArray(saved.items)) {
+          items = saved.items
+            .map((it) => `${it.id} ${it.name} จำนวน ${it.qty} กระสอบ`)
+            .join("\n");
+        }
+        if (!total && saved.totalPrice != null) {
+          total = Number(saved.totalPrice).toFixed(2);
+        }
+      } catch (e) {}
+    }
+
+    const itemsEl =
+      document.getElementById("orderItems") ||
+      document.querySelector('textarea[placeholder*="ปุ๋ย"], input[placeholder*="ปุ๋ย"]');
+
+    const totalEl =
+      document.getElementById("transferAmount") ||
+      document.querySelector('input[placeholder*="3773"]');
+
+    if (items && itemsEl) itemsEl.value = items;
+    if (total && totalEl) totalEl.value = total;
+  });
+</script>
+
 </body>
 </html>

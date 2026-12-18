@@ -179,7 +179,8 @@
   </div>
 
   <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxGEGZjPH9xAitBPl6_C64GgPB8K55E9Z6Pgrjs_ShfZ2BxIu6nDltEMwYIiZLF0cSm/exec";
+    const SCRIPT_URL =  "https://" + "script." + "google.com" + "/macros/s/AKfycbxGEGZjPH9xAitBPl6_C64GgPBK55E9Z6Ppgs_ShfZ2Bxlu6nDltEMwYiiZLF0cSm/exec";
+";
     const LINE_OA_ID = "@300tvzwn";
 
     const orderDetailEl = document.getElementById("orderDetail");
@@ -203,6 +204,42 @@
     if (params.get("ref")) refCodeEl.value = params.get("ref").trim();
     if (params.get("order")) orderDetailEl.value = params.get("order").trim();
     if (params.get("amount")) orderAmountEl.value = params.get("amount").trim();
+
+    try {
+      const savedOrder = JSON.parse(localStorage.getItem("fts_last_order") || "null");
+      if (savedOrder) {
+        if (!orderDetailEl.value.trim()) {
+          if (Array.isArray(savedOrder.items)) {
+            orderDetailEl.value = savedOrder.items
+              .map(function (it) {
+                const name = it.name || it.title || it.id || "สินค้า";
+                const qty = it.qty || it.quantity || it.count || 1;
+                return name + " จำนวน " + qty + " กระสอบ";
+              })
+              .join("\n");
+          } else {
+            orderDetailEl.value = savedOrder.summary || savedOrder.detail || savedOrder.order || "";
+          }
+        }
+
+        if (!orderAmountEl.value.trim()) {
+          const totalVal =
+            savedOrder.total ??
+            savedOrder.totalPrice ??
+            savedOrder.totalAmount ??
+            savedOrder.grandTotal ??
+            savedOrder.amount ??
+            "";
+          if (totalVal !== "") {
+            orderAmountEl.value = Number(totalVal).toFixed(2);
+          }
+        }
+
+        if (savedOrder.ref || savedOrder.refCode || savedOrder.referrer) {
+          refCodeEl.value = savedOrder.ref || savedOrder.refCode || savedOrder.referrer;
+        }
+      }
+    } catch (err) {}
 
     slipInputEl.addEventListener("change", function () {
       const file = slipInputEl.files && slipInputEl.files[0];

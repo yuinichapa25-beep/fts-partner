@@ -41,6 +41,7 @@
       font-weight: 600;
     }
     input[type="text"],
+    input[type="tel"],
     input[type="number"],
     textarea {
       width: 100%;
@@ -140,6 +141,19 @@
     </div>
 
     <div class="card">
+      <h2>ข้อมูลจัดส่ง</h2>
+
+      <label for="customerName">ชื่อ-นามสกุลผู้รับ</label>
+      <input id="customerName" type="text" placeholder="ระบุชื่อผู้รับสินค้า" />
+
+      <label for="customerPhone">เบอร์โทรศัพท์</label>
+      <input id="customerPhone" type="tel" placeholder="เช่น 081-234-5678" />
+
+      <label for="customerAddress">ที่อยู่จัดส่ง</label>
+      <textarea id="customerAddress" placeholder="บ้านเลขที่ หมู่บ้าน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์"></textarea>
+    </div>
+
+    <div class="card">
       <h2>ชำระเงินและแนบสลิป</h2>
 
       <div class="bank-box">
@@ -171,6 +185,9 @@
     const orderDetailEl = document.getElementById("orderDetail");
     const orderAmountEl = document.getElementById("orderAmount");
     const refCodeEl = document.getElementById("refCode");
+    const customerNameEl = document.getElementById("customerName");
+    const customerPhoneEl = document.getElementById("customerPhone");
+    const customerAddressEl = document.getElementById("customerAddress");
     const slipInputEl = document.getElementById("slipInput");
     const slipPreviewWrapEl = document.getElementById("slipPreviewWrap");
     const slipPreviewImgEl = document.getElementById("slipPreviewImg");
@@ -234,6 +251,15 @@
     }
 
     confirmBtnEl.addEventListener("click", async function () {
+      const customerName = customerNameEl.value.trim();
+      const customerPhone = customerPhoneEl.value.trim();
+      const customerAddress = customerAddressEl.value.trim();
+
+      if (!customerName || !customerPhone || !customerAddress) {
+        showStatus("กรุณากรอกชื่อ เบอร์โทร และที่อยู่จัดส่งให้ครบก่อนกดยืนยัน", true);
+        return;
+      }
+
       if (!slipDataUrl) {
         showStatus("กรุณาเลือกรูปสลิปโอนเงินก่อนกดยืนยัน", true);
         return;
@@ -243,10 +269,17 @@
       confirmBtnEl.textContent = "กำลังดำเนินการ...";
       statusMsgEl.style.display = "none";
 
+      const orderText = orderDetailEl.value.trim() || "-";
+      const amountText = orderAmountEl.value.trim() || "-";
+      const refText = refCodeEl.value.trim() || "-";
+
       const payload = {
-        order: orderDetailEl.value.trim() || "-",
-        amount: orderAmountEl.value.trim() || "-",
-        ref: refCodeEl.value.trim() || "-",
+        order: `${orderText} | ผู้รับ: ${customerName} (${customerPhone}) ที่อยู่: ${customerAddress}`,
+        amount: amountText,
+        ref: refText,
+        name: customerName,
+        phone: customerPhone,
+        address: customerAddress,
         fileName: slipFileName,
         mimeType: slipMimeType,
         slipBase64: slipDataUrl
@@ -254,9 +287,12 @@
 
       const msg = [
         "แจ้งโอนเงินแล้ว",
-        "รายการ: " + payload.order,
-        "ยอดโอน: " + payload.amount + " บาท",
-        "รหัสผู้แนะนำ: " + payload.ref,
+        "รายการ: " + orderText,
+        "ยอดโอน: " + amountText + " บาท",
+        "รหัสผู้แนะนำ: " + refText,
+        "ชื่อผู้รับ: " + customerName,
+        "เบอร์โทร: " + customerPhone,
+        "ที่อยู่จัดส่ง: " + customerAddress,
         "ไฟล์สลิป: " + (payload.fileName || "-")
       ].join("\n");
 
@@ -276,7 +312,6 @@
         }
 
         const lineBase = "https://line.me/R/oaMessage/";
-
         openLineChatBtnEl.href = lineBase + encodeURIComponent(LINE_OA_ID.trim()) + "/?" + encodeURIComponent(msg);
         openLineChatBtnEl.style.display = "block";
       } catch (err) {
@@ -289,4 +324,3 @@
   </script>
 </body>
 </html>
-

@@ -165,7 +165,7 @@
   </div>
 
   <script>
-    const SCRIPT_URL = "https://google.com";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxGEGZjPH9xAitBPl6_C64GgPB8K55E9Z6Pgrjs_ShfZ2BxIu6nDltEMwYIiZLF0cSm/exec";
     const LINE_OA_ID = "@300tvzwn";
 
     const orderDetailEl = document.getElementById("orderDetail");
@@ -275,7 +275,8 @@
           showStatus("คัดลอกข้อความแล้ว กดปุ่มเปิดแชท LINE OA แล้วแนบรูปสลิปส่งได้เลย", false);
         }
 
-        const lineBase = "https://line.me";
+        const lineBase = "https://line.me/R/oaMessage/";
+
         openLineChatBtnEl.href = lineBase + encodeURIComponent(LINE_OA_ID.trim()) + "/?" + encodeURIComponent(msg);
         openLineChatBtnEl.style.display = "block";
       } catch (err) {
@@ -288,3 +289,4 @@
   </script>
 </body>
 </html>
+

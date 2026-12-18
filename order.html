@@ -206,19 +206,36 @@
     if (params.get("amount")) orderAmountEl.value = params.get("amount").trim();
 
     try {
-      const savedOrder = JSON.parse(localStorage.getItem("fts_last_order") || "null");
-      if (savedOrder) {
+      const rawLast = localStorage.getItem("fts_last_order");
+      const savedOrder = JSON.parse(rawLast || "null");
+      if (savedOrder && typeof savedOrder === "object") {
+        const list =
+          savedOrder.items ||
+          savedOrder.cart ||
+          savedOrder.lines ||
+          savedOrder.products ||
+          savedOrder.list ||
+          (Array.isArray(savedOrder) ? savedOrder : null);
+
         if (!orderDetailEl.value.trim()) {
-          if (Array.isArray(savedOrder.items)) {
-            orderDetailEl.value = savedOrder.items
+          if (Array.isArray(list) && list.length > 0) {
+            orderDetailEl.value = list
               .map(function (it) {
-                const name = it.name || it.title || it.id || "สินค้า";
-                const qty = it.qty || it.quantity || it.count || 1;
+                if (typeof it === "string") return it;
+                const name = it.name || it.title || it.productName || it.code || it.id || "สินค้า";
+                const qty = it.qty ?? it.quantity ?? it.count ?? it.bags ?? 1;
                 return name + " จำนวน " + qty + " กระสอบ";
               })
               .join("\n");
           } else {
-            orderDetailEl.value = savedOrder.summary || savedOrder.detail || savedOrder.order || "";
+            const textVal =
+              savedOrder.summary ||
+              savedOrder.detail ||
+              savedOrder.order ||
+              savedOrder.text ||
+              savedOrder.message ||
+              "";
+            orderDetailEl.value = textVal || JSON.stringify(savedOrder);
           }
         }
 
@@ -228,15 +245,20 @@
             savedOrder.totalPrice ??
             savedOrder.totalAmount ??
             savedOrder.grandTotal ??
+            savedOrder.netTotal ??
+            savedOrder.sum ??
+            savedOrder.price ??
             savedOrder.amount ??
             "";
-          if (totalVal !== "") {
-            orderAmountEl.value = Number(totalVal).toFixed(2);
+          const cleanNum = Number(String(totalVal).replace(/,/g, "").trim());
+          if (totalVal !== "" && !Number.isNaN(cleanNum)) {
+            orderAmountEl.value = cleanNum.toFixed(2);
           }
         }
 
-        if (savedOrder.ref || savedOrder.refCode || savedOrder.referrer) {
-          refCodeEl.value = savedOrder.ref || savedOrder.refCode || savedOrder.referrer;
+        const refVal = savedOrder.ref || savedOrder.refCode || savedOrder.referrer || savedOrder.partnerCode;
+        if (refVal) {
+          refCodeEl.value = String(refVal).trim();
         }
       }
     } catch (err) {}

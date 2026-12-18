@@ -190,7 +190,7 @@
       };
       localStorage.setItem("fts_last_order", JSON.stringify(order));
     const orderSummary = order.items.map(it => `${it.id} ${it.name} จำนวน ${it.qty} กระสอบ`).join("\n");
-    window.location.href = `order.html?v=11&order=${encodeURIComponent(orderSummary)}&amount=${encodeURIComponent(Number(sumPrice).toFixed(2))}`;
+    window.location.href = `order.html?v=12&order=${encodeURIComponent(orderSummary)}&amount=${encodeURIComponent(Number(sumPrice).toFixed(2))}`;
 
     }
 

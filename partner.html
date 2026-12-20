@@ -203,7 +203,8 @@
       { headers: { apikey: SUPABASE_KEY } }
     );
     if (!res.ok) {
-      label = `ยอดแนะนำสะสม (ตาราง orders: HTTP ${res.status})`;
+      const errText = await res.text();
+      label = `ยอดแนะนำสะสม (HTTP ${res.status}: ${errText.slice(0, 140)})`;
     } else {
       const rows = await res.json();
       const bags = rows.reduce((s, r) => s + (Number(r.bags) || 0), 0);

@@ -170,7 +170,7 @@
       </div>
     </div>
 
-    <button id="confirmBtn" type="button" class="btn-primary">
+       <button id="confirmBtn" type="button" class="btn-primary" onclick="return sendOrderToLine();">
       ยืนยันแจ้งโอนและส่งข้อมูล
     </button>
 
@@ -415,73 +415,43 @@
   });
 </script>
 <script>
-(function () {
-  const btn = document.getElementById("confirmBtn");
-  if (!btn) return;
-
-  btn.type = "button";
-  btn.addEventListener("click", function (e) {
-    e.preventDefault();
-    e.stopImmediatePropagation();
-
+function sendOrderToLine() {
+  try {
     const params = new URLSearchParams(window.location.search);
-    const detailEl = document.getElementById("orderDetail") || document.getElementById("orderItems");
-    const amountEl = document.getElementById("orderAmount") || document.getElementById("transferAmount");
+    const val = (id) => (document.getElementById(id)?.value || "").trim();
+    const txt = (id) => {
+      const el = document.getElementById(id);
+      return el ? (el.value || el.innerText || el.textContent || "").trim() : "";
+    };
 
-    const orderDetail =
-      (detailEl && (detailEl.value || detailEl.innerText || detailEl.textContent).trim()) ||
-      params.get("order") ||
-      "-";
-    const orderAmount =
-      (amountEl && (amountEl.value || amountEl.innerText || amountEl.textContent).trim()) ||
-      params.get("amount") ||
-      "-";
-    const refCode = (document.getElementById("refCode")?.value || "").trim() || "-";
-    const customerName = (document.getElementById("customerName")?.value || "").trim() || "-";
-    const phone = (document.getElementById("customerPhone")?.value || "").trim() || "-";
-    const address = (document.getElementById("customerAddress")?.value || "").trim() || "-";
-    const slipFile = document.getElementById("slipInput")?.files?.[0]?.name || "แนบในแชท";
-
+    const orderDetail = txt("orderDetail") || txt("orderItems") || params.get("order") || "-";
+    const orderAmount = txt("orderAmount") || txt("transferAmount") || params.get("amount") || "-";
     const text = [
       "ชำระเรียบร้อยแล้วค่ะ ✅",
-      `รหัสอ้างอิง: ${refCode}`,
+      "รหัสอ้างอิง: " + (val("refCode") || "-"),
       "--- ข้อมูลออเดอร์ ---",
       orderDetail,
-      `ยอดโอน: ${orderAmount}`,
+      "ยอดโอน: " + orderAmount,
       "--- ข้อมูลจัดส่ง ---",
-      `ผู้รับ: ${customerName}`,
-      `เบอร์โทร: ${phone}`,
-      `ที่อยู่จัดส่ง: ${address}`,
-      `ไฟล์สลิป: ${slipFile}`,
+      "ผู้รับ: " + (val("customerName") || "-"),
+      "เบอร์โทร: " + (val("customerPhone") || "-"),
+      "ที่อยู่จัดส่ง: " + (val("customerAddress") || "-"),
+      "ไฟล์สลิป: " + (document.getElementById("slipInput")?.files?.[0]?.name || "แนบในแชท"),
       "(กรุณากดส่งข้อความนี้ และแนบรูปสลิปในแชทต่อได้เลยค่ะ)"
     ].join("\n");
 
     const oaUrl = "https://" + "line.me/R/oaMessage/@300tvzwn/?" + encodeURIComponent(text);
-
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).catch(() => {});
+    const lineBtn = document.getElementById("openLineChatBtn");
+    if (lineBtn) {
+      lineBtn.href = oaUrl;
+      lineBtn.style.display = "block";
     }
-
-    const lineLink = document.getElementById("openLineChatBtn");
-    if (lineLink) {
-      lineLink.href = oaUrl;
-      lineLink.textContent = "แตะที่นี่เพื่อส่งเข้าแชท LINE (@300tvzwn)";
-      lineLink.style.display = "block";
-    }
-
-    const statusMsg = document.getElementById("statusMsg");
-    if (statusMsg) {
-      statusMsg.textContent = "เตรียมข้อความเรียบร้อยแล้ว กำลังเปิดแชท LINE...";
-    }
-
-    const a = document.createElement("a");
-    a.href = oaUrl;
-    a.target = "_top";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  }, true);
-})();
+    window.location.href = oaUrl;
+  } catch (err) {
+    alert("เกิดข้อผิดพลาด: " + err.message);
+  }
+  return false;
+}
 </script>
 
 </body>

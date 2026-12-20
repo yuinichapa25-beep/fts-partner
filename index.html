@@ -472,7 +472,7 @@
       gate.classList.toggle("hidden", sessionStorage.getItem(GATE_KEY) === "1");
     }
 
-     submitBtn.addEventListener("click", function() {
+     submitBtn.addEventListener("click", async function() {
     const raw = codeInput.value.replace(/[-\s]/g, "").toUpperCase();
     const passEl = document.getElementById("gate-pass-input");
     const pass = passEl ? passEl.value.trim().replace(/[-\s]/g, "") : "";
@@ -480,24 +480,34 @@
       errorBox.textContent = "กรุณากรอกรหัสสมาชิกและรหัสผ่านให้ครบ";
       return;
     }
-    const found = membersDB.find(function(m) {
-      const idMatch =
-             String(m.member_id || m.id || "").replace(/[-\s]/g, "").toUpperCase() === raw;
-      const realPass = String(m.password || m.pin || m.pass || "")
-        .trim()
-        .replace(/[-\s]/g, "");
-      return idMatch && realPass !== "" && realPass === pass;
-    });
-    if (!found) {
-      errorBox.textContent = "รหัสสมาชิกหรือรหัสผ่านไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง";
-      return;
+    errorBox.textContent = "กำลังตรวจสอบ...";
+    try {
+           const res = await fetch(REST_URL + "/members?select=*", {
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: "Bearer " + SUPABASE_ANON_KEY
+        }
+      });
+ 
+      const rows = await res.json();
+      const found = rows.find(function(m) {
+        const idMatch =
+          String(m.member_id || m.id || "").replace(/[-\s]/g, "").toUpperCase() === raw;
+        const realPass = String(m.password || "").trim().replace(/[-\s]/g, "");
+        return idMatch && realPass !== "" && realPass === pass;
+      });
+      if (!found) {
+        errorBox.textContent = "รหัสสมาชิกหรือรหัสผ่านไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง";
+        return;
+      }
+      selectedUser = found;
+      sessionStorage.setItem(GATE_KEY, "1");
+      errorBox.textContent = "";
+      unlockIfLoggedIn();
+    } catch (e) {
+      errorBox.textContent = "เชื่อมต่อฐานข้อมูลไม่สำเร็จ กรุณาลองใหม่อีกครั้ง";
     }
-    selectedUser = found;
-    sessionStorage.setItem(GATE_KEY, "1");
-    errorBox.textContent = "";
-    unlockIfLoggedIn();
   });
-
 
     codeInput.addEventListener("keydown", function(e) {
       if (e.key === "Enter") submitBtn.click();

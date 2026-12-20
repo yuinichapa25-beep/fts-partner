@@ -205,7 +205,7 @@
 
   const codeMap = { "1": "FTS-2601", "2": "FTS-2602" };
   const altRef = codeMap[myRef] || myRef;
-  const isAdmin = myRef === "1" || myRef === "FTS-2601";
+  const isAdmin = new URLSearchParams(window.location.search).get("admin") === "รหัสลับแอดมิน";
 
   function normPhone(p) {
     return String(p || "").replace(/\D/g, "");

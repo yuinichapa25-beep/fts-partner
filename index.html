@@ -194,82 +194,16 @@
     <p>กรุณากรอกรหัสสมาชิกและรหัสผ่านก่อนเข้าดูข้อมูล</p>
     <input type="text" id="gate-id-input" class="gate-input" placeholder="รหัสสมาชิก เช่น FTS-2601" autocomplete="username" />
     <input type="password" id="gate-pass-input" class="gate-input" placeholder="กรอกรหัสผ่าน" autocomplete="current-password" />
-    <button type="button" id="gate-submit-btn" class="gate-btn">เข้าสู่ระบบ</button>
-    <button type="button" id="gate-register-btn" style="width:100%; margin-top:10px; padding:12px; border:1px solid #d1d5db; border-radius:12px; background:#fff; color:#1f2937; font-size:15px; cursor:pointer;">
-      ยังไม่มีรหัสสมาชิก? สมัครสมาชิกใหม่
-    </button>
+          <button type="button" id="gate-submit-btn" class="gate-btn">เข้าสู่ระบบ</button>
+    <button type="button" id="gate-register-btn" style="width:100%; margin-top:10px; padding:12px; border-radius:12px; border:1px solid #cbd5e1; background:#fff; color:#1f2937; font-size:15px;">ยังไม่มีรหัสสมาชิก? สมัครสมาชิกใหม่</button>
+
     <div id="gate-error-msg" class="gate-error"></div>
   </div>
 </div>
 <script>
-  (function () {
-    const idEl = document.getElementById("gate-id-input");
-    const passEl = document.getElementById("gate-pass-input");
-    const loginBtn = document.getElementById("gate-submit-btn");
-    const regBtn = document.getElementById("gate-register-btn");
-    const msgEl = document.getElementById("gate-error-msg");
-    const gateEl = document.getElementById("fts-auth-gate");
-
-    regBtn.onclick = function () {
-      gateEl.classList.add("hidden");
-      gateEl.style.display = "none";
-      const regSection = document.getElementById("sectionRegister");
-      if (regSection) {
-        regSection.style.display = "block";
-        regSection.scrollIntoView({ behavior: "smooth" });
-      }
-    };
-
-    loginBtn.onclick = async function () {
-      msgEl.textContent = "กำลังตรวจสอบ...";
-      const enteredId = idEl.value.trim().toUpperCase();
-      const enteredPass = passEl.value.trim();
-
-      if (!enteredId || !enteredPass) {
-        msgEl.textContent = "กรุณากรอกรหัสสมาชิกและรหัสผ่านให้ครบ";
-        return;
-      }
-
-      try {
-        const res = await fetch(REST_URL + "/members?select=*", {
-          headers: {
-            apikey: SUPABASE_ANON_KEY,
-            Authorization: "Bearer " + SUPABASE_ANON_KEY
-          }
-        });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-
-        const rows = await res.json();
-        const found = rows.find(function (m) {
-          const dbId = String(m.member_id || m.id || "").trim().toUpperCase();
-          const dbPass = String(m.password || m.pin || m.pass || "").trim();
-          return dbId === enteredId && dbPass !== "" && dbPass === enteredPass;
-        });
-
-        if (!found) {
-          msgEl.textContent = "รหัสสมาชิกหรือรหัสผ่านไม่ถูกต้อง";
-          return;
-        }
-
-        msgEl.textContent = "";
-        sessionStorage.setItem("fts_gate_ok", "1");
-        gateEl.classList.add("hidden");
-        gateEl.style.display = "none";
-      } catch (err) {
-        msgEl.textContent = "เชื่อมต่อไม่สำเร็จ: " + (err && err.message ? err.message : err);
-      }
-    };
-  })();
-</script>
-
-  <script>
-    window.addEventListener("error", function(e) {
-  var el = document.getElementById("gate-error-msg");
-  if (el) el.textContent = "ERR บรรทัด " + e.lineno + ": " + e.message;
-});
-
-    const ALLOWED_CODES = ["FTS-2601", "FTS-2602"];
-
+  const REST_URL = "https://" + "svzqgraipzovjcptpmxd" + ".supabase.co/rest/v1";
+ const SUPABASE_ANON_KEY = "sb_publishable_l8xnJ3R29LWpnvP6PFhnAA_cM6K_Qe2";
+  const GATE_KEY = "fts_gate_ok";
   const idInput = document.getElementById("gate-id-input");
   const passInput = document.getElementById("gate-pass-input");
   const submitBtn = document.getElementById("gate-submit-btn");
@@ -417,7 +351,6 @@
         fb.innerText = "บันทึกผู้แนะนำ: " + raw;
       }
     }
-
     function toggleCrop(el, cropName) {
       el.classList.toggle("selected");
       const input = document.getElementById("regCrops");
@@ -429,7 +362,6 @@
       }
       input.value = current.join(", ");
     }
-
     function previewBookBank(event) {
       const file = event.target.files[0];
       if (!file) return;

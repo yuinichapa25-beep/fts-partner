@@ -192,37 +192,32 @@
 (async function () {
   const SUPABASE_URL = "https://" + "svzqgraipzovjcptpmxd.supabase.co/rest/v1";
   const SUPABASE_KEY = "sb_publishable_18xnJ3R29LWpnvP6PFhnAA_cM6K_Qe2";
+  const text = document.body.innerText || "";
+  const m = text.match(/รหัสผู้แนะนำของคุณ:\s*([^\n\r]+)/);
+  const myRef = m ? m[1].trim().toUpperCase() : "1";
 
-  const bodyText = document.body.innerText || "";
-  const idMatch = bodyText.match(/รหัสผู้แนะนำของคุณ:\s*([^\n\r]+)/);
-  const myRef = idMatch ? idMatch[1].trim().toUpperCase() : "";
-
-  const target = Array.from(document.querySelectorAll("div, p, li")).find(
-    (el) => el.innerText && el.innerText.includes("ยอดแนะนำสะสม") && el.innerText.length < 120
-  );
-  if (!myRef || !target) return;
-
+  let label = "";
   try {
     const res = await fetch(
-      `${SUPABASE_URL}/orders?ref_code=eq.${encodeURIComponent(myRef)}&select=bags,commission,status`,
-      {
-        headers: {
-          apikey: SUPABASE_KEY,
-          Authorization: `Bearer ${SUPABASE_KEY}`
-        }
-      }
+      `${SUPABASE_URL}/orders?ref_code=eq.${encodeURIComponent(myRef)}&select=bags,commission`,
+      { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } }
     );
     if (!res.ok) {
-      target.textContent = `ยอดแนะนำสะสม (เช็กตาราง orders: HTTP ${res.status})`;
-      return;
+      label = `ยอดแนะนำสะสม (ตาราง orders: HTTP ${res.status})`;
+    } else {
+      const rows = await res.json();
+      const bags = rows.reduce((s, r) => s + (Number(r.bags) || 0), 0);
+      const bath = rows.reduce((s, r) => s + (Number(r.commission) || (Number(r.bags) || 0) * 20), 0);
+      label = `ยอดแนะนำสะสม (รหัส ${myRef}): ${bags} กระสอบ (${bath.toLocaleString()} บาท)`;
     }
-    const rows = await res.json();
-    const totalBags = rows.reduce((s, r) => s + (Number(r.bags) || 0), 0);
-    const totalBath = rows.reduce((s, r) => s + (Number(r.commission) || (Number(r.bags) || 0) * 20), 0);
-    target.textContent = `ยอดแนะนำสะสม (รหัส ${myRef}): ${totalBags} กระสอบ (${totalBath.toLocaleString()} บาท)`;
   } catch (e) {
-    target.textContent = `ยอดแนะนำสะสม (เชื่อมต่อไม่ได้: ${e.message})`;
+    label = `ยอดแนะนำสะสม (error: ${e.message})`;
   }
+
+  document.body.innerHTML = document.body.innerHTML.replace(
+    /ยอดแนะนำสะสม[^<\n]*/,
+    label
+  );
 })();
 </script>
 

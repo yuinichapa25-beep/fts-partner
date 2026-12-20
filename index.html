@@ -496,8 +496,11 @@
         const realPass = String(m.password || "").trim().replace(/[-\s]/g, "");
         return idMatch && realPass !== "" && realPass === pass;
       });
-      if (!found) {
-        errorBox.textContent = "รหัสสมาชิกหรือรหัสผ่านไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง";
+           if (!found) {
+        const sample = rows.map(function(r) {
+          return (r.member_id || r.id) + ":" + JSON.stringify(r.password);
+        }).join(" | ");
+        errorBox.textContent = "ไม่ตรง | พิมพ์=" + raw + ":" + pass + " | ในตาราง(" + rows.length + ")=" + sample;
         return;
       }
       selectedUser = found;

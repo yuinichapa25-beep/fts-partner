@@ -252,9 +252,21 @@
           errorMsg.textContent = "รหัสสมาชิกหรือรหัสผ่านไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง";
           return;
         }
-                sessionStorage.setItem(GATE_KEY, "1");
-        document.getElementById("fts-auth-gate").classList.add("hidden");
-      } catch (err) {
+           sessionStorage.setItem(GATE_KEY, "1");
+    document.getElementById("fts-auth-gate").classList.add("hidden");
+
+    const innerId = document.querySelector('#loginId, #partnerId, #memberId, input[placeholder*="FTS-"]:not(#gate-id-input)');
+    const innerPass = document.querySelector('#loginPass, #partnerPass, #memberPass, input[type="password"]:not(#gate-pass-input)');
+    if (innerId) innerId.value = enteredId;
+    if (innerPass) innerPass.value = enteredPass;
+
+    if (typeof checkPartnerLogin === "function") {
+      checkPartnerLogin();
+    } else {
+      document.querySelector('button[onclick*="checkPartnerLogin"], #loginBtn, #btnLogin')?.click();
+    }
+
+
     errorMsg.textContent = "เชื่อมต่อไม่สำเร็จ: " + (err && err.message ? err.message : err);
       }
 

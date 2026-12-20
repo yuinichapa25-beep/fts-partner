@@ -414,8 +414,40 @@
     if (total && totalEl) totalEl.value = total;
   });
 </script>
+
 <script>
-function sendOrderToLine() {
+const SUPABASE_URL = "https://" + "svzqgraipzovjcptpmxd.supabase.co/rest/v1";
+const SUPABASE_ANON_KEY = "sb_publishable_l8xnJ3R29LWpnvP6PFhnAA_cM6K_Qe2";
+const ORDERS_TABLE = "orders";
+const RATE_PER_BAG = 1;
+
+function countBags(detailText) {
+  const matches = detailText.match(/(\d+)\s*กระสอบ/g);
+  if (!matches) return 0;
+  return matches.reduce((sum, item) => sum + (parseInt(item, 10) || 0), 0);
+}
+
+async function saveReferralOrder(payload) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2500);
+  try {
+    await fetch(`${SUPABASE_URL}/${ORDERS_TABLE}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        Prefer: "return=minimal"
+      },
+      body: JSON.stringify(payload),
+      signal: controller.signal
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function sendOrderToLine() {
   try {
     const params = new URLSearchParams(window.location.search);
     const val = (id) => (document.getElementById(id)?.value || "").trim();
@@ -424,19 +456,43 @@ function sendOrderToLine() {
       return el ? (el.value || el.innerText || el.textContent || "").trim() : "";
     };
 
+    const refCode = (val("refCode") || params.get("ref") || "").toUpperCase();
     const orderDetail = txt("orderDetail") || txt("orderItems") || params.get("order") || "-";
     const orderAmount = txt("orderAmount") || txt("transferAmount") || params.get("amount") || "-";
+    const customerName = val("customerName") || "-";
+    const phone = val("customerPhone") || "-";
+    const address = val("customerAddress") || "-";
+    const slipFile = document.getElementById("slipInput")?.files?.[0]?.name || "แนบในแชท";
+
+    const bags = countBags(orderDetail);
+    const bagCommission = bags * RATE_PER_BAG;
+
+    if (refCode && SUPABASE_ANON_KEY.startsWith("sb_")) {
+      await saveReferralOrder({
+        ref_code: refCode,
+        order_detail: orderDetail,
+        amount: orderAmount,
+        bags: bags,
+        commission: bagCommission,
+        customer_name: customerName,
+        customer_phone: phone,
+        customer_address: address,
+        status: "pending"
+      }).catch(() => {});
+    }
+
     const text = [
       "ชำระเรียบร้อยแล้วค่ะ ✅",
-      "รหัสอ้างอิง: " + (val("refCode") || "-"),
+      "รหัสผู้แนะนำ/อ้างอิง: " + (refCode || "-"),
       "--- ข้อมูลออเดอร์ ---",
       orderDetail,
+      `จำนวนรวม: ${bags} กระสอบ`,
       "ยอดโอน: " + orderAmount,
       "--- ข้อมูลจัดส่ง ---",
-      "ผู้รับ: " + (val("customerName") || "-"),
-      "เบอร์โทร: " + (val("customerPhone") || "-"),
-      "ที่อยู่จัดส่ง: " + (val("customerAddress") || "-"),
-      "ไฟล์สลิป: " + (document.getElementById("slipInput")?.files?.[0]?.name || "แนบในแชท"),
+      "ผู้รับ: " + customerName,
+      "เบอร์โทร: " + phone,
+      "ที่อยู่จัดส่ง: " + address,
+      "ไฟล์สลิป: " + slipFile,
       "(กรุณากดส่งข้อความนี้ และแนบรูปสลิปในแชทต่อได้เลยค่ะ)"
     ].join("\n");
 

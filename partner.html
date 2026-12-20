@@ -188,7 +188,7 @@
       window.location.href = "index.html";
     }
   </script>
-  <script>
+ <script>
 (async function () {
   const SUPABASE_URL = "https://" + "svzqgraipzovjcptpmxd.supabase.co/rest/v1";
   const SUPABASE_KEY = "sb_publishable_18xnJ3R29LWpnvP6PFhnAA_cM6K_Qe2";
@@ -196,7 +196,11 @@
   const bodyText = document.body.innerText || "";
   const idMatch = bodyText.match(/รหัสผู้แนะนำของคุณ:\s*([^\n\r]+)/);
   const myRef = idMatch ? idMatch[1].trim().toUpperCase() : "";
-  if (!myRef) return;
+
+  const target = Array.from(document.querySelectorAll("div, p, li")).find(
+    (el) => el.innerText && el.innerText.includes("ยอดแนะนำสะสม") && el.innerText.length < 120
+  );
+  if (!myRef || !target) return;
 
   try {
     const res = await fetch(
@@ -208,18 +212,17 @@
         }
       }
     );
-    if (!res.ok) return;
+    if (!res.ok) {
+      target.textContent = `ยอดแนะนำสะสม (เช็กตาราง orders: HTTP ${res.status})`;
+      return;
+    }
     const rows = await res.json();
     const totalBags = rows.reduce((s, r) => s + (Number(r.bags) || 0), 0);
     const totalBath = rows.reduce((s, r) => s + (Number(r.commission) || (Number(r.bags) || 0) * 20), 0);
-
-    const nodes = Array.from(document.querySelectorAll("div, p, span, li"));
-    for (const el of nodes) {
-      if (el.children.length === 0 && el.textContent.includes("ยอดแนะนำสะสม")) {
-        el.textContent = `ยอดแนะนำสะสม (จากระบบ): ${totalBags} กระสอบ (${totalBath.toLocaleString()} บาท)`;
-      }
-    }
-  } catch (e) {}
+    target.textContent = `ยอดแนะนำสะสม (รหัส ${myRef}): ${totalBags} กระสอบ (${totalBath.toLocaleString()} บาท)`;
+  } catch (e) {
+    target.textContent = `ยอดแนะนำสะสม (เชื่อมต่อไม่ได้: ${e.message})`;
+  }
 })();
 </script>
 

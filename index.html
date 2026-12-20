@@ -429,67 +429,48 @@
       window.location.href = "partner.html";
     }
 
-      function checkPartnerLogin() {
-    const raw = document.getElementById("loginInput").value.replace(/[-\s]/g, "").toUpperCase();
-    const pass = document.getElementById("loginPassword").value.trim();
-    const fb = document.getElementById("loginFeedback");
-    const card = document.getElementById("memberResultCard");
-    if (!raw || !pass) {
-      fb.innerText = "กรุณากรอกรหัสสมาชิก/เบอร์โทร และรหัสผ่านให้ครบ";
-      card.style.display = "none";
-      selectedUser = null;
-      return;
-    }
-    const found = membersDB.find(function(m) {
-         const idMatch =
-        String(m.member_id || m.id || "").replace(/[-\s]/g, "").toUpperCase() === raw;
-      const realPass = String(m.password || m.pin || m.pass || "").trim();
-      const savedPass = realPass.replace(/[-\s]/g, "");
-       return idMatch && savedPass !== "" && savedPass === pass.replace(/[-\s]/g, "");
+   async function checkPartnerLogin() {
+  const rawInput = (document.getElementById("loginInput")?.value || "").trim();
+  const rawPass = (document.getElementById("loginPassword")?.value || "").trim();
+  const msgEl = document.getElementById("loginFeedback");
 
+  if (!rawInput || !rawPass) {
+    if (msgEl) msgEl.textContent = "กรุณากรอกรหัสสมาชิกและรหัสผ่านให้ครบ";
+    return;
+  }
+
+  if (msgEl) msgEl.textContent = "กำลังตรวจสอบ...";
+
+  try {
+    const res = await fetch(`${REST_URL}/members?select=*`, {
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+      }
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    membersDB = await res.json();
+
+    const normId = rawInput.replace(/[-\s]/g, "").toUpperCase();
+    const found = membersDB.find((m) => {
+      const dbId = String(m.member_id || m.id || "").trim().replace(/[-\s]/g, "").toUpperCase();
+      const dbPhone = String(m.phone || "").trim().replace(/[-\s]/g, "");
+      const dbPass = String(m.password || m.pin || m.pass || "").trim();
+      const matchUser = dbId === normId || (dbPhone !== "" && dbPhone === normId);
+      return matchUser && dbPass !== "" && dbPass === rawPass;
     });
 
-      if (!found) {
-        selectedUser = null;
-        card.style.display = "none";
-        fb.className = "status-msg text-error";
-        fb.innerText = "ไม่พบข้อมูล (กรุณากดสมัครสมาชิกใหม่ก่อนครับ)";
-        return;
-      }
-      selectedUser = found;
-      fb.innerText = "";
-      document.getElementById("resName").innerText = found.name;
-      document.getElementById("resCode").innerText = "รหัสสมาชิก: " + found.id + " | โทร: " + found.phone;
-
-      const myReferrals = membersDB.filter(function(m) { return m.sponsorId === found.id; });
-      document.getElementById("resRefCount").innerText = myReferrals.length;
-      const refListEl = document.getElementById("resRefList");
-      refListEl.innerHTML = myReferrals.length === 0
-        ? '<div class="empty-note">ยังไม่มีรายชื่อผู้ที่แนะนำสมัคร</div>'
-        : myReferrals.map(function(p) {
-            return '<li><span>👤 ' + p.name + '</span><strong>' + p.id + '</strong></li>';
-          }).join("");
-
-      const myOrders = ordersDB.filter(function(o) { return o.refId === found.id; });
-      document.getElementById("resOrderCount").innerText = myOrders.length;
-      const orderListEl = document.getElementById("resOrderList");
-      let totalBags = 0;
-      let totalMoney = 0;
-      if (myOrders.length === 0) {
-        orderListEl.innerHTML = '<div class="empty-note">ยังไม่มีรายการสั่งซื้อผ่านรหัสของคุณ</div>';
-      } else {
-        orderListEl.innerHTML = myOrders.map(function(o) {
-          const bags = Number(o.bags) || 0;
-          const comm = Number(o.commission) || 0;
-          totalBags += bags;
-          totalMoney += comm;
-          return '<li><span>📦 คุณ' + o.buyerName + ' (' + bags + ' กระสอบ)</span><strong style="color:#15803d;">+฿' + comm.toLocaleString("th-TH") + '</strong></li>';
-        }).join("");
-      }
-      document.getElementById("resBags").innerText = totalBags;
-      document.getElementById("resMoney").innerText = totalMoney.toLocaleString("th-TH", { minimumFractionDigits: 2 });
-      card.style.display = "block";
+    if (!found) {
+      if (msgEl) msgEl.textContent = "ไม่พบข้อมูล หรือรหัสผ่านไม่ถูกต้องครับ";
+      return;
     }
+
+    if (msgEl) msgEl.textContent = "";
+    selectedUser = found;
+    goToDashboard();
+  } catch (err) {
+    if (msgEl) msgEl.textContent = "เชื่อมต่อฐานข้อมูลไม่สำเร็จ กรุณาลองใหม่อีกครั้ง";
+  }
 
     function goToDashboard() {
       if (selectedUser) {

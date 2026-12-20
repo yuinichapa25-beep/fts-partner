@@ -193,6 +193,11 @@
   const SUPABASE_URL = "https://" + "svzqgraipzovjcptpmxd.supabase.co/rest/v1";
   const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN2enFncmFpcHpvdmpjcHRwbXhkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0OTUzMTUsImV4cCI6MjExMzA3MTMxNX0.Lkj0EXajx0U0zEAA_7IWvqW4L0wb9gRnQzlPY8iROgo";
 
+  const headers = {
+    apikey: SUPABASE_KEY,
+    Authorization: "Bearer " + SUPABASE_KEY
+  };
+
   const text = document.body.innerText || "";
   const m = text.match(/รหัสผู้แนะนำของคุณ:\s*([^\n\r]+)/);
   const myRef = m ? m[1].trim().toUpperCase() : "";
@@ -200,61 +205,92 @@
 
   const codeMap = { "1": "FTS-2601", "2": "FTS-2602" };
   const altRef = codeMap[myRef] || myRef;
-  const filter =
-    altRef !== myRef
-      ? `or=(ref_code.eq.${encodeURIComponent(myRef)},ref_code.eq.${encodeURIComponent(altRef)})`
-      : `ref_code=eq.${encodeURIComponent(myRef)}`;
+
+  function normPhone(p) {
+    return String(p || "").replace(/\D/g, "");
+  }
+
+  function renderOrderCards(rows, emptyMsg) {
+    if (!rows.length) {
+      return "<div style='font-size:14px;color:#64748b;padding:4px 0;'>" + emptyMsg + "</div>";
+    }
+    return rows.map(function (r) {
+      const dt = r.created_at ? new Date(r.created_at).toLocaleString("th-TH") : "-";
+      const st = r.status === "approved" ? "อนุมัติแล้ว" : "รอตรวจสอบสลิป";
+      const bags = Number(r.bags) || 0;
+      const comm = Number(r.commission) || bags * 20;
+      return (
+        "<div style='border:1px solid #bbf7d0;border-radius:10px;padding:10px;margin-top:8px;background:#f0fdf4;font-size:14px;line-height:1.5;'>" +
+        "<div><strong>ออเดอร์ #" + (r.id || "-") + "</strong> (" + st + ")</div>" +
+        "<div>เวลา: " + dt + "</div>" +
+        "<div>สินค้า: " + (r.order_detail || "-") + "</div>" +
+        "<div>จำนวน: " + bags + " กระสอบ | ยอดโอน: " + (r.amount || "-") + "</div>" +
+        "<div>รหัสผู้แนะนำ: " + (r.ref_code || "-") + " | ค่าแนะนำ: " + comm.toLocaleString() + " บาท</div>" +
+        "<div>ผู้รับ: " + (r.customer_name || "-") + " (" + (r.customer_phone || "-") + ")</div>" +
+        "</div>"
+      );
+    }).join("");
+  }
 
   let label = "";
-  let historyHtml = "";
+  let myOrdersHtml = "";
+  let refOrdersHtml = "";
 
   try {
-    const endpoint =
+    const memberFilter =
+      altRef !== myRef
+        ? `or=(member_id.eq.${encodeURIComponent(altRef)},member_id.eq.${encodeURIComponent(myRef)})`
+        : `member_id=eq.${encodeURIComponent(myRef)}`;
+
+    const memRes = await fetch(
+      SUPABASE_URL + "/members?" + memberFilter + "&select=member_id,phone&apikey=" + encodeURIComponent(SUPABASE_KEY),
+      { headers }
+    );
+    const memRows = memRes.ok ? await memRes.json() : [];
+    const myPhone = memRows.length ? normPhone(memRows[0].phone) : "";
+
+    const ordRes = await fetch(
       SUPABASE_URL +
-      "/orders?" + filter +
-      "&select=id,created_at,ref_code,order_detail,amount,bags,commission,customer_name,customer_phone,status" +
-      "&order=id.desc" +
-      "&apikey=" + encodeURIComponent(SUPABASE_KEY);
+        "/orders?select=id,created_at,ref_code,order_detail,amount,bags,commission,customer_name,customer_phone,status&order=id.desc&limit=100&apikey=" +
+        encodeURIComponent(SUPABASE_KEY),
+      { headers }
+    );
 
-    const res = await fetch(endpoint, {
-      headers: {
-        apikey: SUPABASE_KEY,
-        Authorization: "Bearer " + SUPABASE_KEY
-      }
-    });
-
-    if (!res.ok) {
-      const errText = await res.text();
-      label = "ยอดแนะนำสะสม (HTTP " + res.status + ": " + errText.slice(0, 120) + ")";
-      historyHtml = "<div style='font-size:14px;color:#b91c1c;'>โหลดประวัติไม่สำเร็จ: HTTP " + res.status + "</div>";
+    if (!ordRes.ok) {
+      const errText = await ordRes.text();
+      label = "ยอดแนะนำสะสม (HTTP " + ordRes.status + ": " + errText.slice(0, 120) + ")";
+      myOrdersHtml = "<div style='font-size:14px;color:#b91c1c;'>โหลดข้อมูลไม่สำเร็จ: HTTP " + ordRes.status + "</div>";
+      refOrdersHtml = myOrdersHtml;
     } else {
-      const rows = await res.json();
-      const bags = rows.reduce((s, r) => s + (Number(r.bags) || 0), 0);
-      const bath = rows.reduce((s, r) => s + (Number(r.commission) || (Number(r.bags) || 0) * 20), 0);
+      const allOrders = await ordRes.json();
+      const refCodes = new Set([myRef, altRef]);
+
+      const refOrders = allOrders.filter(function (r) {
+        return refCodes.has(String(r.ref_code || "").trim().toUpperCase());
+      });
+      const myOrders = myPhone
+        ? allOrders.filter(function (r) {
+            return normPhone(r.customer_phone) === myPhone;
+          })
+        : [];
+
+      const bags = refOrders.reduce((s, r) => s + (Number(r.bags) || 0), 0);
+      const bath = refOrders.reduce((s, r) => s + (Number(r.commission) || (Number(r.bags) || 0) * 20), 0);
       label = "ยอดแนะนำสะสม (รหัส " + myRef + "): " + bags + " กระสอบ (" + bath.toLocaleString() + " บาท)";
 
-      if (rows.length === 0) {
-        historyHtml = "<div style='font-size:14px;color:#64748b;'>ยังไม่มีรายการที่ใช้รหัสแนะนำ " + myRef + " / " + altRef + "</div>";
-      } else {
-        historyHtml = rows.map(function (r) {
-          const dt = r.created_at ? new Date(r.created_at).toLocaleString("th-TH") : "-";
-          const st = r.status === "approved" ? "อนุมัติแล้ว" : "รอตรวจสอบสลิป";
-          return (
-            "<div style='border:1px solid #bbf7d0;border-radius:10px;padding:10px;margin-top:8px;background:#f0fdf4;font-size:14px;line-height:1.5;'>" +
-            "<div><strong>ออเดอร์ #" + (r.id || "-") + "</strong> (" + st + ")</div>" +
-            "<div>เวลา: " + dt + "</div>" +
-            "<div>สินค้า: " + (r.order_detail || "-") + "</div>" +
-            "<div>จำนวน: " + (Number(r.bags) || 0) + " กระสอบ | ยอดโอน: " + (r.amount || "-") + "</div>" +
-            "<div>ค่าแนะนำ: " + (Number(r.commission) || (Number(r.bags) || 0) * 20).toLocaleString() + " บาท (รหัส: " + (r.ref_code || "-") + ")</div>" +
-            "<div>ผู้รับ: " + (r.customer_name || "-") + " (" + (r.customer_phone || "-") + ")</div>" +
-            "</div>"
-          );
-        }).join("");
-      }
+      myOrdersHtml = renderOrderCards(
+        myOrders,
+        myPhone ? "ยังไม่มีรายการสั่งซื้อจากเบอร์ " + myPhone : "ไม่พบเบอร์โทรสมาชิกในระบบ"
+      );
+      refOrdersHtml = renderOrderCards(
+        refOrders,
+        "ยังไม่มีรายการที่ใช้รหัสแนะนำ " + myRef + " / " + altRef
+      );
     }
   } catch (e) {
     label = "ยอดแนะนำสะสม (error: " + e.message + ")";
-    historyHtml = "<div style='font-size:14px;color:#b91c1c;'>เชื่อมต่อไม่ได้: " + e.message + "</div>";
+    myOrdersHtml = "<div style='font-size:14px;color:#b91c1c;'>เชื่อมต่อไม่ได้: " + e.message + "</div>";
+    refOrdersHtml = myOrdersHtml;
   }
 
   document.body.innerHTML = document.body.innerHTML.replace(
@@ -262,12 +298,26 @@
     label
   );
 
+  const oldBox = document.getElementById("orderHistoryBox");
+  if (oldBox) oldBox.remove();
+
   const box = document.createElement("div");
+  box.id = "orderHistoryBox";
   box.style.cssText = "margin:14px;padding:16px;background:#ffffff;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,0.06);";
   box.innerHTML =
-    "<h3 style='margin:0 0 8px 0;font-size:17px;color:#14532d;'>ประวัติการสั่งซื้อ (รหัส " + myRef + " / " + altRef + ")</h3>" +
-    historyHtml;
-  document.body.appendChild(box);
+    "<h3 style='margin:0 0 6px 0;font-size:17px;color:#14532d;'>ประวัติการสั่งซื้อของฉัน</h3>" +
+    myOrdersHtml +
+    "<h3 style='margin:16px 0 6px 0;font-size:17px;color:#14532d;'>รายการที่ใช้รหัสแนะนำฉัน (" + myRef + " / " + altRef + ")</h3>" +
+    refOrdersHtml;
+
+  const anchor = Array.from(document.querySelectorAll("h2, h3, div"))
+    .find((el) => el.textContent && el.textContent.includes("บัญชีรับค่าแนะนำของฉัน"));
+  const anchorCard = anchor && anchor.parentElement;
+  if (anchorCard && anchorCard.parentElement) {
+    anchorCard.parentElement.insertBefore(box, anchorCard);
+  } else {
+    document.body.appendChild(box);
+  }
 })();
 </script>
 

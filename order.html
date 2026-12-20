@@ -510,6 +510,17 @@ async function sendOrderToLine() {
       lineBtn.href = oaUrl;
       lineBtn.style.display = "block";
     }
+        Object.keys(localStorage).forEach((k) => {
+      if (/cart|basket|bag|order/i.test(k) && k !== "fts_user") {
+        localStorage.removeItem(k);
+      }
+    });
+    Object.keys(sessionStorage).forEach((k) => {
+      if (/cart|basket|bag|order/i.test(k)) {
+        sessionStorage.removeItem(k);
+      }
+    });
+
     window.location.href = oaUrl;
   } catch (err) {
     alert(err.message);

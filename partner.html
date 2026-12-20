@@ -211,7 +211,12 @@
     return String(p || "").replace(/\D/g, "");
   }
 
-  function statusBadge(st) {
+  function buyerStatusBadge(st) {
+    if (st === "approved" || st === "paid") return "ยืนยันสลิปแล้ว";
+    return "รอตรวจสอบสลิป";
+  }
+
+  function adminStatusBadge(st) {
     if (st === "paid") return "จ่ายค่าแนะนำแล้ว";
     if (st === "approved") return "ยืนยันสลิปแล้ว (รอจ่ายค่าแนะนำ)";
     return "รอตรวจสอบสลิป";
@@ -243,7 +248,7 @@
     }
   };
 
-  function renderOrderCards(rows, emptyMsg, showAdminActions) {
+  function renderOrderCards(rows, emptyMsg, mode) {
     if (!rows.length) {
       return "<div style='font-size:14px;color:#64748b;padding:4px 0;'>" + emptyMsg + "</div>";
     }
@@ -251,8 +256,14 @@
       const dt = r.created_at ? new Date(r.created_at).toLocaleString("th-TH") : "-";
       const bags = Number(r.bags) || 0;
       const comm = Number(r.commission) || bags * 20;
+      const statusText = mode === "buyer" ? buyerStatusBadge(r.status) : adminStatusBadge(r.status);
+      const refLine =
+        mode === "buyer"
+          ? "<div>รหัสอ้างอิง: " + (r.ref_code || "-") + "</div>"
+          : "<div>รหัสผู้แนะนำ: " + (r.ref_code || "-") + " | ค่าแนะนำ: " + comm.toLocaleString() + " บาท</div>";
+
       let btns = "";
-      if (showAdminActions && r.status !== "paid") {
+      if (mode === "admin" && r.status !== "paid") {
         btns =
           "<div style='display:flex;gap:8px;margin-top:8px;'>" +
           (r.status !== "approved"
@@ -261,13 +272,14 @@
           "<button type='button' onclick='updateOrderStatus(" + r.id + ", \"paid\")' style='flex:1;padding:8px;border:none;border-radius:8px;background:#0369a1;color:#fff;font-weight:600;cursor:pointer;'>จ่ายค่ากระสอบแล้ว (" + comm.toLocaleString() + " บ.)</button>" +
           "</div>";
       }
+
       return (
         "<div style='border:1px solid #bbf7d0;border-radius:10px;padding:10px;margin-top:8px;background:#f0fdf4;font-size:14px;line-height:1.5;'>" +
-        "<div><strong>ออเดอร์ #" + (r.id || "-") + "</strong> (" + statusBadge(r.status) + ")</div>" +
+        "<div><strong>ออเดอร์ #" + (r.id || "-") + "</strong> (" + statusText + ")</div>" +
         "<div>เวลา: " + dt + "</div>" +
         "<div>สินค้า: " + (r.order_detail || "-") + "</div>" +
         "<div>จำนวน: " + bags + " กระสอบ | ยอดโอน: " + (r.amount || "-") + "</div>" +
-        "<div>รหัสผู้แนะนำ: " + (r.ref_code || "-") + " | ค่าแนะนำ: " + comm.toLocaleString() + " บาท</div>" +
+        refLine +
         "<div>ผู้รับ: " + (r.customer_name || "-") + " (" + (r.customer_phone || "-") + ")</div>" +
         btns +
         "</div>"
@@ -325,17 +337,17 @@
       myOrdersHtml = renderOrderCards(
         myOrders,
         myPhone ? "ยังไม่มีรายการสั่งซื้อจากเบอร์ " + myPhone : "ไม่พบเบอร์โทรสมาชิกในระบบ",
-        false
+        "buyer"
       );
       refOrdersHtml = renderOrderCards(
         refOrders,
         "ยังไม่มีรายการที่ใช้รหัสแนะนำ " + myRef + " / " + altRef,
-        false
+        "referrer"
       );
       if (isAdmin) {
         adminHtml =
           "<h3 style='margin:16px 0 6px 0;font-size:17px;color:#0369a1;'>จัดการยืนยันสลิปและจ่ายค่ากระสอบ (แอดมิน)</h3>" +
-          renderOrderCards(allOrders, "ยังไม่มีออเดอร์ในระบบ", true);
+          renderOrderCards(allOrders, "ยังไม่มีออเดอร์ในระบบ", "admin");
       }
     }
   } catch (e) {
@@ -372,7 +384,5 @@
   }
 })();
 </script>
-
-
 </body>
 </html>

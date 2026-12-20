@@ -204,6 +204,11 @@
 
 
   <script>
+    window.addEventListener("error", function(e) {
+  var el = document.getElementById("gate-error-msg");
+  if (el) el.textContent = "ERR บรรทัด " + e.lineno + ": " + e.message;
+});
+
     const ALLOWED_CODES = ["FTS-2601", "FTS-2602"];
 
   const idInput = document.getElementById("gate-id-input");

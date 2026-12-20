@@ -414,6 +414,57 @@
     if (total && totalEl) totalEl.value = total;
   });
 </script>
+<script>
+(function () {
+  const btn = document.getElementById("confirmBtn");
+  if (!btn) return;
+
+  btn.type = "button";
+  btn.addEventListener("click", function (e) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    const params = new URLSearchParams(window.location.search);
+    const detailEl = document.getElementById("orderDetail") || document.getElementById("orderItems");
+    const amountEl = document.getElementById("orderAmount") || document.getElementById("transferAmount");
+
+    const orderDetail =
+      (detailEl && (detailEl.value || detailEl.innerText || detailEl.textContent).trim()) ||
+      params.get("order") ||
+      "-";
+    const orderAmount =
+      (amountEl && (amountEl.value || amountEl.innerText || amountEl.textContent).trim()) ||
+      params.get("amount") ||
+      "-";
+    const refCode = (document.getElementById("refCode")?.value || "").trim() || "-";
+    const customerName = (document.getElementById("customerName")?.value || "").trim() || "-";
+    const phone = (document.getElementById("customerPhone")?.value || "").trim() || "-";
+    const address = (document.getElementById("customerAddress")?.value || "").trim() || "-";
+    const slipFile = document.getElementById("slipInput")?.files?.[0]?.name || "แนบในแชท";
+
+    const text = [
+      "ชำระเรียบร้อยแล้วค่ะ ✅",
+      `รหัสอ้างอิง: ${refCode}`,
+      "--- ข้อมูลออเดอร์ ---",
+      orderDetail,
+      `ยอดโอน: ${orderAmount}`,
+      "--- ข้อมูลจัดส่ง ---",
+      `ผู้รับ: ${customerName}`,
+      `เบอร์โทร: ${phone}`,
+      `ที่อยู่จัดส่ง: ${address}`,
+      `ไฟล์สลิป: ${slipFile}`,
+      "(กรุณากดส่งข้อความนี้ และแนบรูปสลิปในแชทต่อได้เลยค่ะ)"
+    ].join("\n");
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(() => {});
+    }
+
+    window.location.href =
+            "https://" + "line.me/R/oaMessage/@300tvzwn/?" + encodeURIComponent(text);
+  }, true);
+})();
+</script>
 
 </body>
 </html>

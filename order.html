@@ -473,19 +473,17 @@ async function sendOrderToLine() {
     const bags = countBags(orderDetail);
     const bagCommission = bags * RATE_PER_BAG;
 
-    if (refCode) {
       await saveReferralOrder({
-        ref_code: refCode,
-        order_detail: orderDetail,
-        amount: orderAmount,
-        bags: bags,
-        commission: bagCommission,
-        customer_name: customerName,
-        customer_phone: phone,
-        customer_address: address,
-        status: "pending"
-      });
-    }
+   ref_code: refCode || null,
+   order_detail: orderDetail,
+   amount: orderAmount,
+   bags: bags,
+   commission: bagCommission,
+   customer_name: customerName,
+   customer_phone: phone,
+   customer_address: address,
+   status: "pending"
+ });
 
     const text = [
       "ชำระเรียบร้อยแล้วค่ะ ✅",

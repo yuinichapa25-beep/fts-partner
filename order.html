@@ -456,12 +456,30 @@
       "(กรุณากดส่งข้อความนี้ และแนบรูปสลิปในแชทต่อได้เลยค่ะ)"
     ].join("\n");
 
+    const oaUrl = "https://" + "line.me/R/oaMessage/@300tvzwn/?" + encodeURIComponent(text);
+
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).catch(() => {});
     }
 
-    window.location.href =
-            "https://" + "line.me/R/oaMessage/@300tvzwn/?" + encodeURIComponent(text);
+    const lineLink = document.getElementById("openLineChatBtn");
+    if (lineLink) {
+      lineLink.href = oaUrl;
+      lineLink.textContent = "แตะที่นี่เพื่อส่งเข้าแชท LINE (@300tvzwn)";
+      lineLink.style.display = "block";
+    }
+
+    const statusMsg = document.getElementById("statusMsg");
+    if (statusMsg) {
+      statusMsg.textContent = "เตรียมข้อความเรียบร้อยแล้ว กำลังเปิดแชท LINE...";
+    }
+
+    const a = document.createElement("a");
+    a.href = oaUrl;
+    a.target = "_top";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
   }, true);
 })();
 </script>

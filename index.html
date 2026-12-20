@@ -148,10 +148,17 @@
 
       <div id="sectionLogin" class="hidden">
         <div class="form-group">
-          <label>กรอกรหัสสมาชิก หรือ เบอร์โทรศัพท์</label>
-          <input type="text" id="loginInput" placeholder="เช่น FTS-2601 หรือ 081-234-5678" oninput="searchExistingMember()">
-          <div id="loginFeedback" class="status-msg"></div>
-        </div>
+            <label>กรอกรหัสสมาชิก หรือ เบอร์โทรศัพท์</label>
+            <input type="text" id="loginInput" placeholder="เช่น FTS-2601 หรือ 081-234-5678" />
+          </div>
+
+          <div class="form-group">
+            <label>รหัสผ่าน</label>
+            <input type="password" id="loginPassword" placeholder="กรอกรหัสผ่าน" />
+            <button type="button" class="gate-btn" onclick="checkPartnerLogin()">เข้าสู่ระบบ</button>
+            <div id="loginFeedback" class="status-msg"></div>
+          </div>
+
         <div id="memberResultCard" class="member-result">
           <div class="member-header">
             <h3 id="resName">-</h3>
@@ -368,20 +375,25 @@
       window.location.href = "partner.html";
     }
 
-    function searchExistingMember() {
-      const raw = document.getElementById("loginInput").value.replace(/[-\s]/g, "").toUpperCase();
-      const fb = document.getElementById("loginFeedback");
-      const card = document.getElementById("memberResultCard");
-      if (!raw) {
-        fb.innerText = "";
-        card.style.display = "none";
-        selectedUser = null;
-        return;
-      }
-      const found = membersDB.find(function(m) {
-        return String(m.id).replace("-", "").toUpperCase() === raw ||
-          String(m.phone).replace(/[-\s]/g, "") === raw;
-      });
+      function checkPartnerLogin() {
+    const raw = document.getElementById("loginInput").value.replace(/[-\s]/g, "").toUpperCase();
+    const pass = document.getElementById("loginPassword").value.trim();
+    const fb = document.getElementById("loginFeedback");
+    const card = document.getElementById("memberResultCard");
+    if (!raw || !pass) {
+      fb.innerText = "กรุณากรอกรหัสสมาชิก/เบอร์โทร และรหัสผ่านให้ครบ";
+      card.style.display = "none";
+      selectedUser = null;
+      return;
+    }
+    const found = membersDB.find(function(m) {
+      const idMatch =
+        String(m.id).replace("-", "").toUpperCase() === raw ||
+        String(m.phone).replace(/[-\s]/g, "") === raw;
+      const savedPass = String(m.password || m.pin || m.pass || m.phone || "").replace(/[-\s]/g, "");
+      return idMatch && savedPass === pass.replace(/[-\s]/g, "");
+    });
+
       if (!found) {
         selectedUser = null;
         card.style.display = "none";

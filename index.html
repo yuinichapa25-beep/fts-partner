@@ -257,7 +257,7 @@
                 sessionStorage.setItem(GATE_KEY, "1");
         document.getElementById("fts-auth-gate").classList.add("hidden");
       } catch (err) {
-        errorMsg.textContent = "เชื่อมต่อฐานข้อมูลไม่สำเร็จ กรุณาลองใหม่อีกครั้ง";
+    errorMsg.textContent = "เชื่อมต่อไม่สำเร็จ: " + (err && err.message ? err.message : err);
       }
 
     });

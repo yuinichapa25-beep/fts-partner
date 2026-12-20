@@ -395,12 +395,12 @@
       return;
     }
     const found = membersDB.find(function(m) {
-      const idMatch =
-        String(m.id).replace("-", "").toUpperCase() === raw ||
-        String(m.phone).replace(/[-\s]/g, "") === raw;
-            const realPass = String(m.password || m.pin || m.pass || "").trim();
+         const idMatch =
+        String(m.member_id || m.id || "").replace(/[-\s]/g, "").toUpperCase() === raw;
+      const realPass = String(m.password || m.pin || m.pass || "").trim();
       const savedPass = realPass.replace(/[-\s]/g, "");
-      return idMatch && savedPass == "" && savePass === pass.replace(/[-\s]/g, "");
+       return idMatch && savedPass !== "" && savedPass === pass.replace(/[-\s]/g, "");
+
     });
 
       if (!found) {
@@ -482,7 +482,7 @@
     }
     const found = membersDB.find(function(m) {
       const idMatch =
-        String(m.id || "").replace(/[-\s]/g, "").toUpperCase() === raw;
+             String(m.member_id || m.id || "").replace(/[-\s]/g, "").toUpperCase() === raw;
       const realPass = String(m.password || m.pin || m.pass || "")
         .trim()
         .replace(/[-\s]/g, "");

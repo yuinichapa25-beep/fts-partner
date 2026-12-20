@@ -191,14 +191,22 @@
   <div id="fts-auth-gate">
     <div class="gate-box">
       <h2>เข้าสู่ระบบสมาชิก</h2>
-      <p>กรุณากรอกรหัสสมาชิกหรือรหัสผ่านก่อนเข้าดูข้อมูล</p>
-      <input
-        type="password"
-        id="gate-code-input"
-        class="gate-input"
-        placeholder="เช่น FTS-2601"
-        autocomplete="off"
-      >
+         <p>กรุณากรอกรหัสสมาชิกและรหัสผ่านก่อนเข้าดูข้อมูล</p>
+    <input
+      type="text"
+      id="gate-code-input"
+      class="gate-input"
+      placeholder="รหัสสมาชิก เช่น FTS-2601"
+      autocomplete="off"
+    />
+    <input
+      type="password"
+      id="gate-pass-input"
+      class="gate-input"
+      placeholder="กรอกรหัสผ่าน"
+      autocomplete="off"
+    />
+
       <button type="button" id="gate-submit-btn" class="gate-btn">เข้าสู่ระบบ</button>
       <div id="gate-error" class="gate-error"></div>
     </div>
@@ -390,8 +398,9 @@
       const idMatch =
         String(m.id).replace("-", "").toUpperCase() === raw ||
         String(m.phone).replace(/[-\s]/g, "") === raw;
-      const savedPass = String(m.password || m.pin || m.pass || m.phone || "").replace(/[-\s]/g, "");
-      return idMatch && savedPass === pass.replace(/[-\s]/g, "");
+            const realPass = String(m.password || m.pin || m.pass || "").trim();
+      const savedPass = realPass.replace(/[-\s]/g, "");
+      return idMatch && savedPass == "" && savePass === pass.replace(/[-\s]/g, "");
     });
 
       if (!found) {
@@ -463,20 +472,32 @@
       gate.classList.toggle("hidden", sessionStorage.getItem(GATE_KEY) === "1");
     }
 
-    submitBtn.addEventListener("click", function() {
-      const entered = codeInput.value.trim();
-      if (!entered) {
-        errorBox.textContent = "กรุณากรอกรหัสก่อนเข้าสู่ระบบ";
-        return;
-      }
-      if (!isValidGateCode(entered)) {
-        errorBox.textContent = "รหัสไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง";
-        return;
-      }
-     sessionStorage.setItem(GATE_KEY, "1");
-      errorBox.textContent = "";
-      unlockIfLoggedIn();
+     submitBtn.addEventListener("click", function() {
+    const raw = codeInput.value.replace(/[-\s]/g, "").toUpperCase();
+    const passEl = document.getElementById("gate-pass-input");
+    const pass = passEl ? passEl.value.trim().replace(/[-\s]/g, "") : "";
+    if (!raw || !pass) {
+      errorBox.textContent = "กรุณากรอกรหัสสมาชิกและรหัสผ่านให้ครบ";
+      return;
+    }
+    const found = membersDB.find(function(m) {
+      const idMatch =
+        String(m.id || "").replace(/[-\s]/g, "").toUpperCase() === raw;
+      const realPass = String(m.password || m.pin || m.pass || "")
+        .trim()
+        .replace(/[-\s]/g, "");
+      return idMatch && realPass !== "" && realPass === pass;
     });
+    if (!found) {
+      errorBox.textContent = "รหัสสมาชิกหรือรหัสผ่านไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง";
+      return;
+    }
+    selectedUser = found;
+    sessionStorage.setItem(GATE_KEY, "1");
+    errorBox.textContent = "";
+    unlockIfLoggedIn();
+  });
+
 
     codeInput.addEventListener("keydown", function(e) {
       if (e.key === "Enter") submitBtn.click();

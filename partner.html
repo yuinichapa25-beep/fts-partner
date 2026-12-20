@@ -200,11 +200,19 @@
 
   let label = "";
   try {
+       const codeMap = { "1": "FTS-2601", "2": "FTS-2602" };
+    const altRef = codeMap[myRef] || myRef;
+    const filter =
+      altRef !== myRef
+        ? `or=(ref_code.eq.${encodeURIComponent(myRef)},ref_code.eq.${encodeURIComponent(altRef)})`
+        : `ref_code=eq.${encodeURIComponent(myRef)}`;
+
     const endpoint =
       SUPABASE_URL +
-      "/orders?ref_code=eq." + encodeURIComponent(myRef) +
+      "/orders?" + filter +
       "&select=bags,commission" +
       "&apikey=" + encodeURIComponent(SUPABASE_KEY);
+
 
     const res = await fetch(endpoint, {
       headers: {

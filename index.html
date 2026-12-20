@@ -448,7 +448,7 @@
     }
 
     function unlockIfLoggedIn() {
-      gate.classList.toggle("hidden", localStorage.getItem(GATE_KEY) === "1");
+      gate.classList.toggle("hidden", sessionStorage.getItem(GATE_KEY) === "1");
     }
 
     submitBtn.addEventListener("click", function() {
@@ -461,7 +461,7 @@
         errorBox.textContent = "รหัสไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง";
         return;
       }
-      localStorage.setItem(GATE_KEY, "1");
+     sessionStorage.setItem(GATE_KEY, "1");
       errorBox.textContent = "";
       unlockIfLoggedIn();
     });

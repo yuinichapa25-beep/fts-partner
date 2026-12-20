@@ -8,6 +8,15 @@
   <link rel="preconnect" href="https://gstatic.com" crossorigin>
   <link href="https://googleapis.com" rel="stylesheet">
   <style>
+    #fts-auth-gate { position: fixed; inset: 0; z-index: 9999; background: var(--bg-page); display: flex; align-items: center; justify-content: center; padding: 20px; }
+    #fts-auth-gate.hidden { display: none; }
+    .gate-box { width: 100%; max-width: 400px; background: #fff; border-radius: 24px; padding: 28px 22px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08); text-align: center; }
+    .gate-box h2 { color: var(--primary-dark); margin-bottom: 6px; }
+    .gate-box p { font-size: 14px; color: #555; margin-bottom: 16px; }
+    .gate-input { width: 100%; padding: 13px 14px; border: 2px solid #e5e7eb; border-radius: 12px; font-size: 16px; font-family: inherit; margin-bottom: 12px; }
+    .gate-btn { width: 100%; padding: 13px; border: none; border-radius: 12px; background: var(--primary); color: #fff; font-size: 16px; font-weight: 600; font-family: inherit; cursor: pointer; }
+    .gate-error { color: #dc2626; font-size: 13px; margin-top: 10px; min-height: 18px; }
+
     :root { --primary: #15803d; --primary-dark: #0f5132; --primary-light: #dcfce7; --accent-bg: #fefce8; --text-main: #1f2937; --text-muted: #6b7280; --bg-page: #f3f4f6; }
     * { box-sizing: border-box; font-family: 'Prompt', sans-serif; margin: 0; padding: 0; }
     body { background-color: var(--bg-page); color: var(--text-main); padding-bottom: 40px; }
@@ -56,12 +65,6 @@
     .detail-list li { padding: 8px 0; border-bottom: 1px dashed #e5e7eb; display: flex; justify-content: space-between; align-items: center; }
     .detail-list li:last-child { border-bottom: none; padding-bottom: 0; }
     .empty-note { font-size: 12px; color: #9ca3af; text-align: center; padding: 8px 0; }
-    .profile-card h2 { font-size: 17px; color: var(--primary-dark); margin-bottom: 10px; }
-    .profile-card p { font-size: 14px; color: #4b5563; line-height: 1.6; margin-bottom: 14px; }
-    .feature-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .feature-item { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 14px; padding: 12px; }
-    .feature-item h4 { font-size: 14px; color: var(--primary-dark); margin-bottom: 4px; }
-    .feature-item p { font-size: 12px; color: #6b7280; margin: 0; }
     .hidden { display: none; }
   </style>
 </head>
@@ -70,8 +73,9 @@
     <div class="badge">FTS SMART AGRO</div>
     <h1>หจก.ฟุ้งทวีทรัพย์</h1>
     <p class="subtitle">นวัตกรรมปุ๋ยคุณภาพเพื่อเกษตรกรยุคใหม่</p>
-    <p class="quote">"ปุ๋ยสูเชีวิต ฟิตทุกเม็ด ลดต้นทุน เพิ่มผลผลิต สร้างรายได้ยั่งยืน"</p>
+    <p class="quote">"ปุ๋ยสู้ชีวิต ฟิตทุกเม็ด ลดต้นทุน เพิ่มผลผลิต สร้างรายได้ยั่งยืน"</p>
   </div>
+
   <div class="container">
     <div class="card">
       <div class="card-title">เข้าสู่ระบบ FTS Partner</div>
@@ -79,6 +83,7 @@
         <button type="button" class="tab-btn active" id="tabRegister" onclick="switchTab('register')"><span class="icon">✨</span>สมัครสมาชิกใหม่</button>
         <button type="button" class="tab-btn" id="tabLogin" onclick="switchTab('login')"><span class="icon">🔑</span>สมาชิกอยู่แล้ว</button>
       </div>
+
       <div id="sectionRegister">
         <div class="code-box"><span>รหัสสมาชิกใหม่ของคุณ:</span><strong id="newMemberCode">กำลังดึงเลขล่าสุด...</strong></div>
         <form id="registerForm" onsubmit="handleRegister(event)">
@@ -112,103 +117,112 @@
             <input type="text" id="regCrops" required placeholder="ระบุพืชที่ปลูก">
           </div>
           <div class="form-group">
-            <label>ธนาคาร และ เลขที่บัญชี (รับค่ากระสอบ) <span class="req">*</span></label>
-            <select id="regBank" required style="margin-bottom: 8px;">
-              <option value="">-- เลือกธนาคาร --</option>
-              <option value="ธ.ก.ส.">ธ.ก.ส. (เพื่อการเกษตรและสหกรณ์การเกษตร)</option>
-              <option value="กสิกรไทย">ธนาคารกสิกรไทย</option>
-              <option value="ไทยพาณิชย์">ธนาคารไทยพาณิชย์</option>
-              <option value="กรุงไทย">ธนาคารกรุงไทย</option>
-              <option value="กรุงเทพ">ธนาคารกรุงเทพ</option>
-              <option value="ออมสิน">ธนาคารออมสิน</option>
+            <label>ธนาคารรับค่าแนะนำ</label>
+            <select id="regBank">
+              <option value="กสิกรไทย">กสิกรไทย</option>
+              <option value="ไทยพาณิชย์">ไทยพาณิชย์</option>
+              <option value="กรุงไทย">กรุงไทย</option>
+              <option value="กรุงเทพ">กรุงเทพ</option>
+              <option value="ธ.ก.ส.">ธ.ก.ส.</option>
+              <option value="ออมสิน">ออมสิน</option>
+              <option value="กรุงศรีอยุธยา">กรุงศรีอยุธยา</option>
+              <option value="ทีทีบี">ทีทีบี</option>
             </select>
-            <input type="tel" id="regBankNo" required placeholder="กรอกเลขที่บัญชีธนาคาร">
           </div>
           <div class="form-group">
-            <label>อัปโหลดรูปหน้าสมุดบัญชี (Book Bank) <span class="req">*</span></label>
-            <div class="upload-box" onclick="document.getElementById('bookBankFile').click()">
-              <div style="font-size: 24px;">📸</div>
-              <div style="font-size: 14px; font-weight: 600; color: var(--primary-dark);">แตะเพื่อเลือกรูปหน้าบุ๊คแบงค์</div>
-              <p>รองรับไฟล์รูปภาพ JPG, PNG เพื่อยืนยันรับโอนค่ากระสอบ</p>
-              <input type="file" id="bookBankFile" accept="image/*" required style="display:none;" onchange="previewBookBank(event)">
-              <img id="previewImg" alt="ตัวอย่างหน้าบุ๊คแบงค์">
-            </div>
+            <label>เลขที่บัญชีธนาคาร</label>
+            <input type="text" id="regBankNo" placeholder="กรอกเลขที่บัญชี">
+          </div>
+          <div class="form-group">
+            <label>รูปหน้าสมุดบัญชี (ถ้ามี)</label>
+            <label class="upload-box" for="regBookBank">
+              <strong>แตะเพื่อเลือกรูปหน้าสมุดบัญชี</strong>
+              <p>รองรับไฟล์ JPG, PNG</p>
+              <img id="previewImg" alt="ตัวอย่างหน้าสมุดบัญชี">
+            </label>
+            <input type="file" id="regBookBank" accept="image/*" class="hidden" onchange="previewBookBank(event)">
           </div>
           <button type="submit" id="submitBtn" class="btn-submit">ยืนยันสมัคร &amp; เข้าสู่ระบบพาร์ทเนอร์</button>
         </form>
       </div>
+
       <div id="sectionLogin" class="hidden">
         <div class="form-group">
-          <label>กรอกเบอร์โทรศัพท์ หรือ รหัสสมาชิก</label>
-          <input type="text" id="loginInput" placeholder="เช่น FTS-2601 หรือ 0812345678" oninput="searchExistingMember()">
+          <label>กรอกรหัสสมาชิก หรือ เบอร์โทรศัพท์</label>
+          <input type="text" id="loginInput" placeholder="เช่น FTS-2601 หรือ 081-234-5678" oninput="searchExistingMember()">
           <div id="loginFeedback" class="status-msg"></div>
         </div>
         <div id="memberResultCard" class="member-result">
           <div class="member-header">
-            <h3 id="resName">ชื่อ - นามสกุล</h3>
-            <span id="resCode">รหัสสมาชิก: FTS-2601</span>
+            <h3 id="resName">-</h3>
+            <span id="resCode">-</span>
           </div>
           <div class="stats-row">
             <div class="stat-box">
-              <div class="label">ยอดบอกต่อสำเร็จ</div>
-              <div class="val"><span id="resBags">0</span> กระสอบ</div>
+              <div class="label">จำนวนกระสอบสะสม</div>
+              <div class="val" id="resBags">0</div>
             </div>
             <div class="stat-box">
-              <div class="label">รายได้ค่ากระสอบสะสม</div>
-              <div class="val money">฿<span id="resMoney">0.00</span></div>
+              <div class="label">ค่าแนะนำสะสม (บาท)</div>
+              <div class="val money" id="resMoney">0.00</div>
             </div>
           </div>
           <div class="detail-section">
-            <h4>👥 แนะนำใครบ้าง (<span id="resRefCount">0</span> คน)</h4>
+            <h4>รายชื่อผู้ที่แนะนำ (<span id="resRefCount">0</span> คน)</h4>
             <ul class="detail-list" id="resRefList"></ul>
           </div>
           <div class="detail-section">
-            <h4>🛒 ใครซื้อบ้าง (<span id="resOrderCount">0</span> รายการ)</h4>
+            <h4>รายการสั่งซื้อผ่านรหัส (<span id="resOrderCount">0</span> รายการ)</h4>
             <ul class="detail-list" id="resOrderList"></ul>
           </div>
-          <button type="button" class="btn-submit" onclick="goToDashboard()">เข้าสู่หน้าแดชบอร์ด &amp; แชร์ลิงก์บอกต่อ →</button>
+          <button type="button" class="btn-submit" onclick="goToDashboard()">เข้าสู่หน้าพาร์ทเนอร์</button>
         </div>
       </div>
     </div>
-    <div class="card profile-card">
-      <h2>🏢 โปรไฟล์บริษัท หจก.ฟุ้งทวีทรัพย์</h2>
-      <p>หจก.ฟุ้งทวีทรัพย์ (FTS Smart Agro) ผู้นำด้านผลิตภัณฑ์ปุ๋ยและธาตุอาหารพืชสูตรเข้มข้น พัฒนาขึ้นเพื่อเกษตรกรไทย ช่วยฟื้นฟูสภาพดิน และเพิ่มผลผลิตอย่างเห็นผลจริง</p>
-      <div class="feature-grid">
-        <div class="feature-item"><h4>🌱 สูตรเข้มข้นพิเศษ</h4><p>ธาตุอาหารครบ ดูดซึมไว พืชโตเร็ว ใบเขียวทน</p></div>
-        <div class="feature-item"><h4>💰 รับค่ากระสอบทันที</h4><p>บอกต่อปุ๋ยคุณภาพ สร้างรายได้เสริมเข้าบัญชีตรง</p></div>
-      </div>
+  </div>
+
+  <div id="fts-auth-gate">
+    <div class="gate-box">
+      <h2>เข้าสู่ระบบสมาชิก</h2>
+      <p>กรุณากรอกรหัสสมาชิกหรือรหัสผ่านก่อนเข้าดูข้อมูล</p>
+      <input
+        type="password"
+        id="gate-code-input"
+        class="gate-input"
+        placeholder="เช่น FTS-2601"
+        autocomplete="off"
+      >
+      <button type="button" id="gate-submit-btn" class="gate-btn">เข้าสู่ระบบ</button>
+      <div id="gate-error" class="gate-error"></div>
     </div>
   </div>
+
   <script>
-    const REST_URL = "https://" + "svzqgraipzovjcptpmxd" + ".supabase.co/rest/v1";
-    const SUPABASE_KEY = "sb_publishable_l8xnJ3R29LWpnvP6PFhnAA_cM6K_Qe2";
-
-    function getAuthHeaders(isWrite) {
-      const h = { apikey: SUPABASE_KEY };
-      if (SUPABASE_KEY.startsWith("eyJ")) {
-        h.Authorization = "Bearer " + SUPABASE_KEY;
-      }
-      if (isWrite) {
-        h["Content-Type"] = "application/json";
-        h.Prefer = "return=minimal";
-      }
-      return h;
-    }
-
+         const REST_URL = "https://svzqgraipzovjcptpmxd.supabase.co/rest/v1";
+    const SUPABASE_ANON_KEY = "sb_publishable_l8xnJ3R29LWpnvP6PfhNAA_cM6K_Qe2";
+    const GATE_KEY = "fts_gate_ok";
+    const ALLOWED_CODES = ["FTS-2601"];
     let membersDB = JSON.parse(localStorage.getItem("fts_members") || "[]");
     let ordersDB = JSON.parse(localStorage.getItem("fts_orders") || "[]");
-    let selectedUser = null;
     let validSponsorId = "";
+    let selectedUser = null;
 
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get("logout") === "1") {
-      localStorage.removeItem("fts_user");
+    function getAuthHeaders(withJson) {
+      const h = {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: "Bearer " + SUPABASE_ANON_KEY
+      };
+      if (withJson) {
+        h["Content-Type"] = "application/json";
+        h["Prefer"] = "return=representation";
+      }
+      return h;
     }
 
     function computeNextCode() {
       let maxNum = 2600;
       membersDB.forEach(function(m) {
-        const match = String(m.id || "").match(/^FTS-(\d+)$/i);
+        const match = String(m.id || "").match(/(\d+)$/);
         if (match) {
           const n = parseInt(match[1], 10);
           if (n > maxNum) maxNum = n;
@@ -218,7 +232,7 @@
     }
 
     function applyRefFromUrl() {
-      const ref = urlParams.get("ref");
+      const ref = new URLSearchParams(window.location.search).get("ref");
       if (ref) {
         document.getElementById("sponsorInput").value = ref;
         checkSponsor();
@@ -232,10 +246,7 @@
         const res = await fetch(REST_URL + "/members?select=member_id,name,phone,referrer", {
           headers: getAuthHeaders(false)
         });
-        if (!res.ok) {
-          const errBody = await res.text();
-          throw new Error("HTTP " + res.status + " " + errBody);
-        }
+        if (!res.ok) throw new Error("HTTP " + res.status + " " + (await res.text()));
         const data = await res.json();
         membersDB = (data || []).map(function(row) {
           return {
@@ -253,8 +264,6 @@
       applyRefFromUrl();
     }
 
-    window.addEventListener("DOMContentLoaded", loadMembersFromCloud);
-
     function switchTab(tab) {
       document.getElementById("tabRegister").classList.toggle("active", tab === "register");
       document.getElementById("tabLogin").classList.toggle("active", tab === "login");
@@ -266,18 +275,20 @@
       const raw = document.getElementById("sponsorInput").value.replace(/[-\s]/g, "").toUpperCase();
       const fb = document.getElementById("sponsorFeedback");
       validSponsorId = "";
-      if (!raw) { fb.innerText = ""; return; }
+      if (!raw) {
+        fb.innerText = "";
+        return;
+      }
       const found = membersDB.find(function(m) {
         return String(m.id).replace("-", "").toUpperCase() === raw ||
           String(m.phone).replace(/[-\s]/g, "") === raw;
       });
+      fb.className = "status-msg text-success";
       if (found) {
         validSponsorId = found.id;
-        fb.className = "status-msg text-success";
         fb.innerText = "✅ ผู้แนะนำ: " + found.name + " (" + found.id + ")";
       } else {
         validSponsorId = raw;
-        fb.className = "status-msg text-success";
         fb.innerText = "บันทึกผู้แนะนำ: " + raw;
       }
     }
@@ -285,7 +296,7 @@
     function toggleCrop(el, cropName) {
       el.classList.toggle("selected");
       const input = document.getElementById("regCrops");
-      let current = input.value.split(",").map(function(s) { return s.trim(); }).filter(function(s) { return s !== ""; });
+      let current = input.value.split(",").map(function(s) { return s.trim(); }).filter(Boolean);
       if (el.classList.contains("selected")) {
         if (!current.includes(cropName)) current.push(cropName);
       } else {
@@ -296,15 +307,14 @@
 
     function previewBookBank(event) {
       const file = event.target.files[0];
-      if (file) {
-        const reader = new FileReader();
-        reader.onload = function(e) {
-          const img = document.getElementById("previewImg");
-          img.src = e.target.result;
-          img.style.display = "block";
-        };
-        reader.readAsDataURL(file);
-      }
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = document.getElementById("previewImg");
+        img.src = e.target.result;
+        img.style.display = "block";
+      };
+      reader.readAsDataURL(file);
     }
 
     async function handleRegister(e) {
@@ -330,10 +340,9 @@
           })
         });
         if (!res.ok) {
-          const errText = await res.text();
           btn.disabled = false;
           btn.innerText = "ยืนยันสมัคร & เข้าสู่ระบบพาร์ทเนอร์";
-          alert("บันทึกขึ้นฐานข้อมูลกลางไม่สำเร็จ (" + res.status + "): " + errText);
+          alert("บันทึกขึ้นฐานข้อมูลกลางไม่สำเร็จ (" + res.status + "): " + (await res.text()));
           return;
         }
       } catch (err) {
@@ -363,46 +372,56 @@
       const raw = document.getElementById("loginInput").value.replace(/[-\s]/g, "").toUpperCase();
       const fb = document.getElementById("loginFeedback");
       const card = document.getElementById("memberResultCard");
-      if (!raw) { fb.innerText = ""; card.style.display = "none"; selectedUser = null; return; }
+      if (!raw) {
+        fb.innerText = "";
+        card.style.display = "none";
+        selectedUser = null;
+        return;
+      }
       const found = membersDB.find(function(m) {
         return String(m.id).replace("-", "").toUpperCase() === raw ||
           String(m.phone).replace(/[-\s]/g, "") === raw;
       });
-      if (found) {
-        selectedUser = found;
-        fb.innerText = "";
-        document.getElementById("resName").innerText = found.name;
-        document.getElementById("resCode").innerText = "รหัสสมาชิก: " + found.id + " | โทร: " + found.phone;
-
-        const myReferrals = membersDB.filter(function(m) { return m.sponsorId === found.id; });
-        document.getElementById("resRefCount").innerText = myReferrals.length;
-        const refListEl = document.getElementById("resRefList");
-        refListEl.innerHTML = myReferrals.length === 0
-          ? '<div class="empty-note">ยังไม่มีรายชื่อผู้ที่แนะนำสมัคร</div>'
-          : myReferrals.map(function(p) { return '<li><span>👤 ' + p.name + '</span><strong>' + p.id + '</strong></li>'; }).join("");
-
-        const myOrders = ordersDB.filter(function(o) { return o.refId === found.id; });
-        document.getElementById("resOrderCount").innerText = myOrders.length;
-        const orderListEl = document.getElementById("resOrderList");
-        let totalBags = 0, totalMoney = 0;
-        if (myOrders.length === 0) {
-          orderListEl.innerHTML = '<div class="empty-note">ยังไม่มีรายการสั่งซื้อผ่านรหัสของคุณ</div>';
-        } else {
-          orderListEl.innerHTML = myOrders.map(function(o) {
-            const bags = Number(o.bags) || 0, comm = Number(o.commission) || 0;
-            totalBags += bags; totalMoney += comm;
-            return '<li><span>📦 คุณ' + o.buyerName + ' (' + bags + ' กระสอบ)</span><strong style="color:#15803d;">+฿' + comm.toLocaleString("th-TH") + '</strong></li>';
-          }).join("");
-        }
-        document.getElementById("resBags").innerText = totalBags;
-        document.getElementById("resMoney").innerText = totalMoney.toLocaleString("th-TH", { minimumFractionDigits: 2 });
-        card.style.display = "block";
-      } else {
+      if (!found) {
         selectedUser = null;
         card.style.display = "none";
         fb.className = "status-msg text-error";
         fb.innerText = "ไม่พบข้อมูล (กรุณากดสมัครสมาชิกใหม่ก่อนครับ)";
+        return;
       }
+      selectedUser = found;
+      fb.innerText = "";
+      document.getElementById("resName").innerText = found.name;
+      document.getElementById("resCode").innerText = "รหัสสมาชิก: " + found.id + " | โทร: " + found.phone;
+
+      const myReferrals = membersDB.filter(function(m) { return m.sponsorId === found.id; });
+      document.getElementById("resRefCount").innerText = myReferrals.length;
+      const refListEl = document.getElementById("resRefList");
+      refListEl.innerHTML = myReferrals.length === 0
+        ? '<div class="empty-note">ยังไม่มีรายชื่อผู้ที่แนะนำสมัคร</div>'
+        : myReferrals.map(function(p) {
+            return '<li><span>👤 ' + p.name + '</span><strong>' + p.id + '</strong></li>';
+          }).join("");
+
+      const myOrders = ordersDB.filter(function(o) { return o.refId === found.id; });
+      document.getElementById("resOrderCount").innerText = myOrders.length;
+      const orderListEl = document.getElementById("resOrderList");
+      let totalBags = 0;
+      let totalMoney = 0;
+      if (myOrders.length === 0) {
+        orderListEl.innerHTML = '<div class="empty-note">ยังไม่มีรายการสั่งซื้อผ่านรหัสของคุณ</div>';
+      } else {
+        orderListEl.innerHTML = myOrders.map(function(o) {
+          const bags = Number(o.bags) || 0;
+          const comm = Number(o.commission) || 0;
+          totalBags += bags;
+          totalMoney += comm;
+          return '<li><span>📦 คุณ' + o.buyerName + ' (' + bags + ' กระสอบ)</span><strong style="color:#15803d;">+฿' + comm.toLocaleString("th-TH") + '</strong></li>';
+        }).join("");
+      }
+      document.getElementById("resBags").innerText = totalBags;
+      document.getElementById("resMoney").innerText = totalMoney.toLocaleString("th-TH", { minimumFractionDigits: 2 });
+      card.style.display = "block";
     }
 
     function goToDashboard() {
@@ -411,6 +430,48 @@
         window.location.href = "partner.html";
       }
     }
+
+    const gate = document.getElementById("fts-auth-gate");
+    const codeInput = document.getElementById("gate-code-input");
+    const submitBtn = document.getElementById("gate-submit-btn");
+    const errorBox = document.getElementById("gate-error");
+
+    function isValidGateCode(entered) {
+      const normalized = entered.replace(/[-\s]/g, "").toUpperCase();
+      if (ALLOWED_CODES.some(function(c) { return c.replace(/[-\s]/g, "").toUpperCase() === normalized; })) {
+        return true;
+      }
+      return membersDB.some(function(m) {
+        return String(m.id || "").replace(/[-\s]/g, "").toUpperCase() === normalized ||
+          String(m.phone || "").replace(/[-\s]/g, "") === normalized;
+      });
+    }
+
+    function unlockIfLoggedIn() {
+      gate.classList.toggle("hidden", localStorage.getItem(GATE_KEY) === "1");
+    }
+
+    submitBtn.addEventListener("click", function() {
+      const entered = codeInput.value.trim();
+      if (!entered) {
+        errorBox.textContent = "กรุณากรอกรหัสก่อนเข้าสู่ระบบ";
+        return;
+      }
+      if (!isValidGateCode(entered)) {
+        errorBox.textContent = "รหัสไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง";
+        return;
+      }
+      localStorage.setItem(GATE_KEY, "1");
+      errorBox.textContent = "";
+      unlockIfLoggedIn();
+    });
+
+    codeInput.addEventListener("keydown", function(e) {
+      if (e.key === "Enter") submitBtn.click();
+    });
+
+    window.addEventListener("DOMContentLoaded", loadMembersFromCloud);
+    unlockIfLoggedIn();
   </script>
 </body>
 </html>

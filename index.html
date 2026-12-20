@@ -202,12 +202,65 @@
   </div>
 </div>
 <script>
-  window.addEventListener("error", function(e) {
-    var el = document.getElementById("gate-error-msg");
-    if (el) el.textContent = "ERR บรรทัด " + e.lineno + ": " + e.message;
-  });
-</script>
+  (function () {
+    const idEl = document.getElementById("gate-id-input");
+    const passEl = document.getElementById("gate-pass-input");
+    const loginBtn = document.getElementById("gate-submit-btn");
+    const regBtn = document.getElementById("gate-register-btn");
+    const msgEl = document.getElementById("gate-error-msg");
+    const gateEl = document.getElementById("fts-auth-gate");
 
+    regBtn.onclick = function () {
+      gateEl.classList.add("hidden");
+      gateEl.style.display = "none";
+      const regSection = document.getElementById("sectionRegister");
+      if (regSection) {
+        regSection.style.display = "block";
+        regSection.scrollIntoView({ behavior: "smooth" });
+      }
+    };
+
+    loginBtn.onclick = async function () {
+      msgEl.textContent = "กำลังตรวจสอบ...";
+      const enteredId = idEl.value.trim().toUpperCase();
+      const enteredPass = passEl.value.trim();
+
+      if (!enteredId || !enteredPass) {
+        msgEl.textContent = "กรุณากรอกรหัสสมาชิกและรหัสผ่านให้ครบ";
+        return;
+      }
+
+      try {
+        const res = await fetch(REST_URL + "/members?select=*", {
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: "Bearer " + SUPABASE_ANON_KEY
+          }
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+
+        const rows = await res.json();
+        const found = rows.find(function (m) {
+          const dbId = String(m.member_id || m.id || "").trim().toUpperCase();
+          const dbPass = String(m.password || m.pin || m.pass || "").trim();
+          return dbId === enteredId && dbPass !== "" && dbPass === enteredPass;
+        });
+
+        if (!found) {
+          msgEl.textContent = "รหัสสมาชิกหรือรหัสผ่านไม่ถูกต้อง";
+          return;
+        }
+
+        msgEl.textContent = "";
+        sessionStorage.setItem("fts_gate_ok", "1");
+        gateEl.classList.add("hidden");
+        gateEl.style.display = "none";
+      } catch (err) {
+        msgEl.textContent = "เชื่อมต่อไม่สำเร็จ: " + (err && err.message ? err.message : err);
+      }
+    };
+  })();
+</script>
 
   <script>
     window.addEventListener("error", function(e) {

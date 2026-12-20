@@ -430,12 +430,14 @@ function countBags(detailText) {
 async function saveReferralOrder(payload) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 2500);
+  const cleanKey = SUPABASE_ANON_KEY.replace(/\s+/g, "");
   try {
     await fetch(`${SUPABASE_URL}/${ORDERS_TABLE}`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        apikey: SUPABASE_ANON_KEY,
+        apikey: cleanKey,
+        Authorization: "Bearer " + cleanKey,
         Prefer: "return=minimal"
       },
       body: JSON.stringify(payload),
@@ -445,6 +447,7 @@ async function saveReferralOrder(payload) {
     clearTimeout(timer);
   }
 }
+
 
 async function sendOrderToLine() {
   try {
@@ -466,7 +469,7 @@ async function sendOrderToLine() {
     const bags = countBags(orderDetail);
     const bagCommission = bags * RATE_PER_BAG;
 
-    if (refCode && SUPABASE_ANON_KEY.startsWith("sb_")) {
+    if (refCode && SUPABASE_ANON_KEY) {
       await saveReferralOrder({
         ref_code: refCode,
         order_detail: orderDetail,

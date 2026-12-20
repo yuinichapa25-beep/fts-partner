@@ -201,6 +201,12 @@
     <div id="gate-error-msg" class="gate-error"></div>
   </div>
 </div>
+<script>
+  window.addEventListener("error", function(e) {
+    var el = document.getElementById("gate-error-msg");
+    if (el) el.textContent = "ERR บรรทัด " + e.lineno + ": " + e.message;
+  });
+</script>
 
 
   <script>

@@ -422,32 +422,36 @@ const ORDERS_TABLE = "orders";
 const RATE_PER_BAG = 20;
 
 function countBags(detailText) {
-  const matches = detailText.match(/(\d+)\s*กระสอบ/g);
-  if (!matches) return 0;
-  return matches.reduce((sum, item) => sum + (parseInt(item, 10) || 0), 0);
+  const byUnit = detailText.match(/(\d+)\s*กระสอบ/g);
+  if (byUnit) {
+    return byUnit.reduce((sum, item) => sum + (parseInt(item, 10) || 0), 0);
+  }
+  const byTimes = detailText.match(/[xX×]\s*(\d+)/g);
+  if (byTimes) {
+    return byTimes.reduce((sum, item) => sum + (parseInt(item.replace(/[^\d]/g, ""), 10) || 0), 0);
+  }
+  return 0;
 }
 
 async function saveReferralOrder(payload) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 2500);
-  const cleanKey = SUPABASE_ANON_KEY.replace(/\s+/g, "");
-  try {
-    await fetch(`${SUPABASE_URL}/${ORDERS_TABLE}`, {
+  const res = await fetch(
+    `${SUPABASE_URL}/${ORDERS_TABLE}?apikey=${encodeURIComponent(SUPABASE_ANON_KEY)}`,
+    {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        apikey: cleanKey,
-        Authorization: "Bearer " + cleanKey,
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: "Bearer " + SUPABASE_ANON_KEY,
         Prefer: "return=minimal"
       },
-      body: JSON.stringify(payload),
-      signal: controller.signal
-    });
-  } finally {
-    clearTimeout(timer);
+      body: JSON.stringify(payload)
+    }
+  );
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`บันทึกยอดไม่สำเร็จ (HTTP ${res.status}): ${errText.slice(0, 120)}`);
   }
 }
-
 
 async function sendOrderToLine() {
   try {
@@ -469,7 +473,7 @@ async function sendOrderToLine() {
     const bags = countBags(orderDetail);
     const bagCommission = bags * RATE_PER_BAG;
 
-    if (refCode && SUPABASE_ANON_KEY) {
+    if (refCode) {
       await saveReferralOrder({
         ref_code: refCode,
         order_detail: orderDetail,
@@ -480,7 +484,7 @@ async function sendOrderToLine() {
         customer_phone: phone,
         customer_address: address,
         status: "pending"
-      }).catch(() => {});
+      });
     }
 
     const text = [
@@ -506,7 +510,7 @@ async function sendOrderToLine() {
     }
     window.location.href = oaUrl;
   } catch (err) {
-    alert("เกิดข้อผิดพลาด: " + err.message);
+    alert(err.message);
   }
   return false;
 }

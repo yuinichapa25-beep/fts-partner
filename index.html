@@ -303,7 +303,7 @@
       applyRefFromUrl();
       try {
         const res = await fetch(REST_URL + "/members?select=member_id,name,phone,referrer", {
-          headers: getAuthHeaders(false)
+          headers:{ apikey: SUPABASE_ANON_KEY}
         });
         if (!res.ok) throw new Error("HTTP " + res.status + " " + (await res.text()));
         const data = await res.json();

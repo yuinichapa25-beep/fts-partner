@@ -188,35 +188,81 @@
     </div>
   </div>
 
-  <div id="fts-auth-gate">
-    <div class="gate-box">
-      <h2>เข้าสู่ระบบสมาชิก</h2>
-         <p>กรุณากรอกรหัสสมาชิกและรหัสผ่านก่อนเข้าดูข้อมูล</p>
-    <input
-      type="text"
-      id="gate-code-input"
-      class="gate-input"
-      placeholder="รหัสสมาชิก เช่น FTS-2601"
-      autocomplete="off"
-    />
-    <input
-      type="password"
-      id="gate-pass-input"
-      class="gate-input"
-      placeholder="กรอกรหัสผ่าน"
-      autocomplete="off"
-    />
-
-      <button type="button" id="gate-submit-btn" class="gate-btn">เข้าสู่ระบบ</button>
-      <div id="gate-error" class="gate-error"></div>
-    </div>
+<div id="fts-auth-gate">
+  <div class="gate-box">
+    <h2>เข้าสู่ระบบสมาชิก</h2>
+    <p>กรุณากรอกรหัสสมาชิกและรหัสผ่านก่อนเข้าดูข้อมูล</p>
+    <input type="text" id="gate-id-input" class="gate-input" placeholder="รหัสสมาชิก เช่น FTS-2601" autocomplete="username" />
+    <input type="password" id="gate-pass-input" class="gate-input" placeholder="กรอกรหัสผ่าน" autocomplete="current-password" />
+    <button type="button" id="gate-submit-btn" class="gate-btn">เข้าสู่ระบบ</button>
+    <button type="button" id="gate-register-btn" style="width:100%; margin-top:10px; padding:12px; border:1px solid #d1d5db; border-radius:12px; background:#fff; color:#1f2937; font-size:15px; cursor:pointer;">
+      ยังไม่มีรหัสสมาชิก? สมัครสมาชิกใหม่
+    </button>
+    <div id="gate-error-msg" class="gate-error"></div>
   </div>
+</div>
+
 
   <script>
-         const REST_URL = "https://svzqgraipzovjcptpmxd.supabase.co/rest/v1";
-  const SUPABASE_ANON_KEY = "sb_publishable_l8xnJ3R29LWpnvP6PFhnAA_cM6K_Qe2";
-    const GATE_KEY = "fts_gate_ok";
-    const ALLOWED_CODES = ["FTS-2601"];
+    const ALLOWED_CODES = ["FTS-2601", "FTS-2602"];
+
+  const idInput = document.getElementById("gate-id-input");
+  const passInput = document.getElementById("gate-pass-input");
+  const submitBtn = document.getElementById("gate-submit-btn");
+  const registerBtn = document.getElementById("gate-register-btn");
+  const errorMsg = document.getElementById("gate-error-msg");
+
+  if (registerBtn) {
+    registerBtn.addEventListener("click", () => {
+     document.getElementById("fts-auth-gate").classList.add("hidden");
+      const regSection = document.getElementById("sectionRegister");
+      if (regSection) {
+        regSection.style.display = "block";
+        regSection.scrollIntoView({ behavior: "smooth" });
+      }
+    });
+  }
+
+   if (submitBtn) {
+    submitBtn.addEventListener("click", async () => {
+      errorMsg.textContent = "";
+      const enteredId = idInput.value.trim().toUpperCase();
+      const enteredPass = passInput.value.trim();
+
+      if (!enteredId || !enteredPass) {
+        errorMsg.textContent = "กรุณากรอกรหัสสมาชิกและรหัสผ่านให้ครบ";
+        return;
+      }
+
+      try {
+        const res = await fetch(`${REST_URL}/members?select=*`, {
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+          }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const rows = await res.json();
+        const member = rows.find((m) => {
+          const dbId = String(m.member_id || m.id || "").trim().toUpperCase();
+          const dbPass = String(m.password || m.pin || m.pass || "").trim();
+          return dbId === enteredId && dbPass !== "" && dbPass === enteredPass;
+        });
+
+        if (!member) {
+          errorMsg.textContent = "รหัสสมาชิกหรือรหัสผ่านไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง";
+          return;
+        }
+                sessionStorage.setItem(GATE_KEY, "1");
+        document.getElementById("fts-auth-gate").classList.add("hidden");
+      } catch (err) {
+        errorMsg.textContent = "เชื่อมต่อฐานข้อมูลไม่สำเร็จ กรุณาลองใหม่อีกครั้ง";
+      }
+
+    });
+  }
+
     let membersDB = JSON.parse(localStorage.getItem("fts_members") || "[]");
     let ordersDB = JSON.parse(localStorage.getItem("fts_orders") || "[]");
     let validSponsorId = "";
@@ -452,10 +498,7 @@
       }
     }
 
-    const gate = document.getElementById("fts-auth-gate");
-    const codeInput = document.getElementById("gate-code-input");
-    const submitBtn = document.getElementById("gate-submit-btn");
-    const errorBox = document.getElementById("gate-error");
+      const gate = document.getElementById("fts-auth-gate");
 
     function isValidGateCode(entered) {
       const normalized = entered.replace(/[-\s]/g, "").toUpperCase();
@@ -471,50 +514,9 @@
     function unlockIfLoggedIn() {
       gate.classList.toggle("hidden", sessionStorage.getItem(GATE_KEY) === "1");
     }
-
-     submitBtn.addEventListener("click", async function() {
-    const raw = codeInput.value.replace(/[-\s]/g, "").toUpperCase();
-    const passEl = document.getElementById("gate-pass-input");
-    const pass = passEl ? passEl.value.trim().replace(/[-\s]/g, "") : "";
-    if (!raw || !pass) {
-      errorBox.textContent = "กรุณากรอกรหัสสมาชิกและรหัสผ่านให้ครบ";
-      return;
-    }
-    errorBox.textContent = "กำลังตรวจสอบ...";
-    try {
-           const res = await fetch(REST_URL + "/members?select=*", {
-        headers: {
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: "Bearer " + SUPABASE_ANON_KEY
-        }
-      });
- 
-      const rows = await res.json();
-      const found = rows.find(function(m) {
-        const idMatch =
-          String(m.member_id || m.id || "").replace(/[-\s]/g, "").toUpperCase() === raw;
-        const realPass = String(m.password || "").trim().replace(/[-\s]/g, "");
-        return idMatch && realPass !== "" && realPass === pass;
-      });
-           if (!found) {
-        const sample = rows.map(function(r) {
-          return (r.member_id || r.id) + ":" + JSON.stringify(r.password);
-        }).join(" | ");
-        errorBox.textContent = "ไม่ตรง | พิมพ์=" + raw + ":" + pass + " | ในตาราง(" + rows.length + ")=" + sample;
-        return;
-      }
-      selectedUser = found;
-      sessionStorage.setItem(GATE_KEY, "1");
-      errorBox.textContent = "";
-      unlockIfLoggedIn();
-    } catch (e) {
-      errorBox.textContent = "เชื่อมต่อฐานข้อมูลไม่สำเร็จ กรุณาลองใหม่อีกครั้ง";
-    }
+     passInput.addEventListener("keydown", function(e) {
+    if (e.key === "Enter") submitBtn.click();
   });
-
-    codeInput.addEventListener("keydown", function(e) {
-      if (e.key === "Enter") submitBtn.click();
-    });
 
     window.addEventListener("DOMContentLoaded", loadMembersFromCloud);
     unlockIfLoggedIn();

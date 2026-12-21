@@ -259,11 +259,11 @@ if (/^\d+$/.test(myId)) {
 
   const text = document.body.innerText || "";
   const m = text.match(/รหัสผู้แนะนำของคุณ:\s*([^\n\r]+)/);
-  const myRef = m ? m[1].trim().toUpperCase() : "";
-  if (!myRef) return;
-
-  const codeMap = { "1": "FTS-2601", "2": "FTS-2602" };
-  const altRef = codeMap[myRef] || myRef;
+ const rawRef = m ? m[1].trim().toUpperCase() : "";
+const codeMap = { "1": "FTS-2601", "2": "FTS-2602" };
+const myRef = codeMap[rawRef] || (/^\d+$/.test(rawRef) ? "FTS-" + (2600 + Number(rawRef)) : rawRef);
+const altRef = rawRef;
+if (!myRef) return;
   const isAdmin = new URLSearchParams(window.location.search).get("admin") === "รหัสลับแอดมิน";
 
   function normPhone(p) {

@@ -35,8 +35,8 @@
       line-height: 1.55;
       margin-bottom: 8px;
       color: #1f2937;
+      white-space: pre-line;
     }
-    .order-card .title { font-weight: 700; color: #111827; }
     .empty-box {
       background: #f9fafb;
       border: 1px dashed #d1d5db;
@@ -69,8 +69,19 @@
       font-weight: 700;
       font-size: 12.5px;
     }
-    .ord-id { color: #15803d; font-weight: 700; font-size: 13px; }
-    .sub-text { color: #6b7280; font-size: 11.5px; display: block; margin-top: 2px; line-height: 1.3; }
+    .ord-link {
+      color: #15803d;
+      font-weight: 700;
+      font-size: 13px;
+      text-decoration: none;
+    }
+    .sub-text {
+      color: #6b7280;
+      font-size: 11.5px;
+      display: block;
+      margin-top: 2px;
+      line-height: 1.3;
+    }
     .credit-val { color: #15803d; font-weight: 700; font-size: 13px; }
     .badge {
       display: inline-block;
@@ -147,7 +158,7 @@
   <div class="wrap">
     <div class="box">
       <h2>ประวัติการสั่งซื้อของฉัน</h2>
-      <div id="myOrderList"></div>
+      <div id="myOrderList"><div class="empty-box">กำลังโหลดข้อมูล...</div></div>
 
       <h2 id="refListTitle" class="section-gap">รายการที่ใช้รหัสแนะนำฉัน</h2>
       <div class="ref-table-wrap">
@@ -160,7 +171,9 @@
               <th>สถานะ</th>
             </tr>
           </thead>
-          <tbody id="refOrderRows"></tbody>
+          <tbody id="refOrderRows">
+            <tr><td colspan="4" style="text-align:center;color:#6b7280;padding:12px;">กำลังโหลดข้อมูล...</td></tr>
+          </tbody>
         </table>
       </div>
     </div>
@@ -175,7 +188,7 @@
     <div class="box">
       <h2>ข้อมูลสมาชิก</h2>
       <div id="memberInfo" class="summary"></div>
-      <a href="catalog.html?v=16" class="nav-btn">เปิดแคตตาล็อกสินค้า</a>
+      <a href="catalog.html?v=24" class="nav-btn">เปิดแคตตาล็อกสินค้า</a>
     </div>
 
     <div class="box">
@@ -217,136 +230,218 @@
   </div>
 
   <script>
-    function normalizeMemberCode(val) {
-      const s = String(val || "").trim().toUpperCase();
-      if (s === "1") return "FTS-2601";
-      return s;
+    var SUPABASE_URL = "https://" + "svzqgraipzovjcptpmxd.supabase.co/rest/v1";
+    var SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN2enFncmFpcHpvdmpjcHRwbXhkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0OTUzMTUsImV4cCI6MjExMzA3MTMxNX0.Lkj0EXajx0U0zEAA_7IWvqW4L0wb9gRnQzlPY8iROgo";
+
+    function normCode(v) {
+      var s = String(v || "").trim().toUpperCase();
+      return s === "1" ? "FTS-2601" : s;
     }
 
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    function statusText(st) {
+      if (st === "paid") return "จ่ายค่าแนะนำแล้ว";
+      if (st === "approved") return "ยืนยันสลิปแล้ว";
+      return "รอตรวจสอบสลิป";
     }
 
-    function formatItems(text) {
-      return escapeHtml(text || "-").replace(/\s+(?=[PC]0[1-6]\b)/g, "<br>");
+    function formatItemsLines(txt) {
+      return String(txt || "-").replace(/\s+(?=[PC]0[1-6]\b)/g, "\n");
     }
 
-    function extractDateOnly(o) {
-      if (o.date) return String(o.date);
-      if (o.time) return String(o.time).split(" ")[0];
-      return "";
+    function el(tag, cls, text) {
+      var node = document.createElement(tag);
+      if (cls) node.className = cls;
+      if (text !== undefined && text !== null) node.textContent = String(text);
+      return node;
     }
 
-    let myId = "";
-    let myName = "";
-    let myPhone = "";
+    var myId = "";
+    var myName = "";
+    var myPhone = "";
     try {
-      const u = JSON.parse(localStorage.getItem("fts_user") || "null");
+      var u = JSON.parse(localStorage.getItem("fts_user") || "null");
       if (u) {
-        myId = normalizeMemberCode(u.memberCode || u.refCode || u.code || u.id);
+        myId = normCode(u.member_id || u.memberCode || u.ref_code || u.refCode || u.code || u.id);
         myName = String(u.name || "").trim();
         myPhone = String(u.phone || u.tel || "").replace(/\D/g, "");
       }
     } catch (e) {}
 
-    document.getElementById("memberInfo").innerHTML = myId
-      ? `รหัสสมาชิก: <b>${escapeHtml(myId)}</b><br>ชื่อสมาชิก: <b>${escapeHtml(myName || "-")}</b>`
-      : "ยังไม่ได้เข้าสู่ระบบสมาชิก";
+    var infoEl = document.getElementById("memberInfo");
+    infoEl.textContent = "";
+    if (myId) {
+      infoEl.appendChild(document.createTextNode("รหัสสมาชิก: "));
+      infoEl.appendChild(el("b", "", myId));
+      infoEl.appendChild(el("br"));
+      infoEl.appendChild(document.createTextNode("ชื่อสมาชิก: "));
+      infoEl.appendChild(el("b", "", myName || "-"));
+    } else {
+      infoEl.textContent = "ยังไม่ได้เข้าสู่ระบบสมาชิก";
+    }
 
     document.getElementById("refListTitle").textContent = myId
-      ? `รายการที่ใช้รหัสแนะนำฉัน (${myId})`
+      ? "รายการที่ใช้รหัสแนะนำฉัน (" + myId + ")"
       : "รายการที่ใช้รหัสแนะนำฉัน";
 
-    const orders = JSON.parse(localStorage.getItem("fts_ref_orders") || "[]");
+    function renderAll(rows, errText) {
+      var list = Array.isArray(rows) ? rows : new Array();
+      var myBox = document.getElementById("myOrderList");
+      var tbody = document.getElementById("refOrderRows");
+      myBox.textContent = "";
+      tbody.textContent = "";
 
-    const myOrders = myId
-      ? orders.filter(o => {
-          const buyerId = normalizeMemberCode(o.memberId || o.buyerId || o.memberCode);
-          const buyerPhone = String(o.phone || o.tel || "").replace(/\D/g, "");
-          return (buyerId && buyerId === myId) || (myPhone && buyerPhone === myPhone);
-        })
-      : [];
+      if (errText) {
+        myBox.appendChild(el("div", "empty-box", "โหลดข้อมูลไม่สำเร็จ: " + errText));
+        var errTr = el("tr");
+        var errTd = el("td", "", "โหลดข้อมูลไม่สำเร็จ: " + errText);
+        errTd.colSpan = 4;
+        errTd.style.textAlign = "center";
+        errTd.style.color = "#b91c1c";
+        errTd.style.padding = "12px";
+        errTr.appendChild(errTd);
+        tbody.appendChild(errTr);
+        return;
+      }
 
-    document.getElementById("myOrderList").innerHTML = myOrders.length
-      ? myOrders.map((o, idx) => {
-          const orderNo = o.orderNo || o.id || (idx + 1);
-          const status = o.status || "รอตรวจสอบสลิป";
-          const qty = Number(o.qty || 0);
-          const total = Number(o.total || o.amount || 0).toFixed(2);
-          const refCode = normalizeMemberCode(o.ref || o.refCode) || "-";
-          const receiver = o.receiver || o.customerName || "-";
-          const phone = o.phone || o.tel || "";
-          return `
-            <div class="order-card">
-              <div class="title">ออเดอร์ #${escapeHtml(orderNo)} (${escapeHtml(status)})</div>
-              ${o.time ? `เวลา: ${escapeHtml(o.time)}<br>` : ""}
-              สินค้า: ${formatItems(o.itemsText || o.items)}<br>
-              จำนวน: ${qty.toLocaleString()} กระสอบ | ยอดโอน: ${total}<br>
-              รหัสอ้างอิง: ${escapeHtml(refCode)}<br>
-              ผู้รับ: ${escapeHtml(receiver)}${phone ? ` (${escapeHtml(phone)})` : ""}
-            </div>
-          `;
-        }).join("")
-      : `<div class="empty-box">ยังไม่มีประวัติการสั่งซื้อของรหัสนี้</div>`;
+      var myOrders = myId ? list.filter(function (r) {
+        var ph = String(r.customer_phone || "").replace(/\D/g, "");
+        var rf = normCode(r.ref_code);
+        if (myPhone && ph) return ph === myPhone;
+        return rf === myId;
+      }) : new Array();
 
-    const mine = myId
-      ? orders.filter(o => normalizeMemberCode(o.ref || o.refCode) === myId)
-      : [];
-    const totalQty = mine.reduce((s, o) => s + Number(o.qty || 0), 0);
-    const totalCredit = mine.reduce((s, o) => s + Number(o.refCredit ?? (Number(o.qty || 0) * 20)), 0);
+      if (!myOrders.length) {
+        myBox.appendChild(el("div", "empty-box", "ยังไม่มีประวัติการสั่งซื้อของรหัสนี้"));
+      } else {
+                myOrders.forEach(function (r) {
+          var dt = r.created_at ? new Date(r.created_at).toLocaleString("th-TH") : "-";
+          var bags = Number(r.bags) || 0;
+          var amt = Number(r.amount || 0).toFixed(2);
+          var lines = new Array(
+            "ออเดอร์ #" + r.id + " (" + statusText(r.status) + ")",
+            "เวลา: " + dt,
+            "สินค้า:\n" + formatItemsLines(r.order_detail),
+            "จำนวน: " + bags.toLocaleString() + " กระสอบ | ยอดโอน: " + amt,
+            "รหัสอ้างอิง: " + (normCode(r.ref_code) || "-"),
+            "ผู้รับ: " + (r.customer_name || "-") + (r.customer_phone ? " (" + r.customer_phone + ")" : "")
+          );
+          myBox.appendChild(el("div", "order-card", lines.join("\n")));
+        });
+      }
 
-    document.getElementById("refOrderRows").innerHTML = mine.length
-      ? mine.map((o, idx) => {
-          const orderNo = o.orderNo || o.id || (idx + 1);
-          const dateText = extractDateOnly(o);
-          const qty = Number(o.qty || 0);
-          const total = Number(o.total || o.amount || 0);
-          const credit = Number(o.refCredit ?? (qty * 20));
-          const buyerName = o.receiver || o.customerName || "-";
-          const status = o.refStatus || o.status || "รอตรวจสอบสลิป";
-          const isDone = status.includes("จ่าย") || status.includes("ยืนยัน");
-          return [
-            "<tr>",
-            "<td><span class=\"ord-id\">#" + escapeHtml(orderNo) + "</span>" + (dateText ? "<span class=\"sub-text\">" + escapeHtml(dateText) + "</span>" : "") + "</td>",
-            "<td><b>" + qty.toLocaleString() + " กระสอบ</b><span class=\"sub-text\">" + total.toLocaleString("th-TH", { minimumFractionDigits: 2 }) + " บ.</span></td>",
-            "<td><span class=\"credit-val\">+" + credit.toLocaleString() + " บ.</span><span class=\"sub-text\">" + escapeHtml(buyerName) + "</span></td>",
-            "<td><span class=\"badge " + (isDone ? "done" : "") + "\">" + escapeHtml(status) + "</span></td>",
-            "</tr>"
-          ].join("");
-        }).join("")
-      : "<tr><td colspan=\"4\" style=\"text-align:center;color:#6b7280;padding:12px;\">ยังไม่มีรายการที่ใช้รหัสแนะนำนี้</td></tr>";
+      var refOrders = myId ? list.filter(function (r) {
+        return normCode(r.ref_code) === myId;
+      }) : new Array();
 
-    document.getElementById("partnerRefSummary").innerHTML = myId
-      ? `รหัสผู้แนะนำของคุณ: <b>${escapeHtml(myId)}</b><br>ยอดแนะนำสะสม (ในเครื่องนี้): <b>${totalQty.toLocaleString()} กระสอบ</b> (${totalCredit.toLocaleString()} บาท)`
-      : "กรุณาเข้าสู่ระบบสมาชิกเพื่อดูรหัสผู้แนะนำและยอดสะสม";
+      var totalBags = 0;
+      var totalComm = 0;
+      if (!refOrders.length) {
+        var emptyTr = el("tr");
+        var emptyTd = el("td", "", "ยังไม่มีรายการที่ใช้รหัสแนะนำนี้");
+        emptyTd.colSpan = 4;
+        emptyTd.style.textAlign = "center";
+        emptyTd.style.color = "#6b7280";
+        emptyTd.style.padding = "14px";
+        emptyTr.appendChild(emptyTd);
+        tbody.appendChild(emptyTr);
+      } else {
+        refOrders.forEach(function (r) {
+          var dOnly = r.created_at ? new Date(r.created_at).toLocaleDateString("th-TH") : "";
+          var bags = Number(r.bags) || 0;
+          var amt = Number(r.amount || 0);
+          var comm = Number(r.commission) || bags * 20;
+          totalBags += bags;
+          totalComm += comm;
 
-    const banks = JSON.parse(localStorage.getItem("fts_ref_banks") || "{}");
-    const saved = (myId && banks[myId]) || {};
+          var tr = el("tr");
+
+          var td1 = el("td");
+          var lnk = el("a", "ord-link", "#" + r.id);
+          lnk.href = "admin.html?order=" + encodeURIComponent(r.id);
+          td1.appendChild(lnk);
+          if (dOnly) td1.appendChild(el("span", "sub-text", dOnly));
+
+          var td2 = el("td");
+          td2.appendChild(el("b", "", bags.toLocaleString() + " กระสอบ"));
+          td2.appendChild(el("span", "sub-text", amt.toLocaleString("th-TH", { minimumFractionDigits: 2 }) + " บ."));
+
+          var td3 = el("td");
+          td3.appendChild(el("span", "credit-val", "+" + comm.toLocaleString() + " บ."));
+          td3.appendChild(el("span", "sub-text", r.customer_name || "-"));
+
+          var td4 = el("td");
+          var done = r.status === "paid" || r.status === "approved";
+          td4.appendChild(el("span", done ? "badge done" : "badge", statusText(r.status)));
+
+          tr.appendChild(td1);
+          tr.appendChild(td2);
+          tr.appendChild(td3);
+          tr.appendChild(td4);
+          tbody.appendChild(tr);
+        });
+      }
+
+      var sumEl = document.getElementById("partnerRefSummary");
+      sumEl.textContent = "";
+      if (myId) {
+        sumEl.appendChild(document.createTextNode("รหัสผู้แนะนำของคุณ: "));
+        sumEl.appendChild(el("b", "", myId));
+        sumEl.appendChild(el("br"));
+        sumEl.appendChild(document.createTextNode("ยอดแนะนำสะสม: "));
+        sumEl.appendChild(el("b", "", totalBags.toLocaleString() + " กระสอบ"));
+        sumEl.appendChild(document.createTextNode(" (" + totalComm.toLocaleString() + " บาท)"));
+      } else {
+        sumEl.textContent = "กรุณาเข้าสู่ระบบสมาชิกเพื่อดูรหัสผู้แนะนำและยอดสะสม";
+      }
+    }
+
+    async function loadCloudOrders() {
+      try {
+        var url = SUPABASE_URL +
+          "/orders?select=id,created_at,ref_code,order_detail,amount,bags,commission,customer_name,customer_phone,status&order=id.desc&limit=100&apikey=" +
+          encodeURIComponent(SUPABASE_KEY);
+        var res = await fetch(url, {
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: "Bearer " + SUPABASE_KEY
+          }
+        });
+        if (!res.ok) {
+          renderAll(new Array(), "HTTP " + res.status);
+          return;
+        }
+        var data = await res.json();
+        renderAll(data, "");
+      } catch (e) {
+        renderAll(new Array(), e.message);
+      }
+    }
+
+    loadCloudOrders();
+
+    var banks = JSON.parse(localStorage.getItem("fts_ref_banks") || "{}");
+    var saved = (myId && banks[myId]) || {};
     document.getElementById("myBankName").value = saved.bank || "";
     document.getElementById("myBankNo").value = saved.no || "";
     document.getElementById("myBankAcc").value = saved.acc || "";
 
     function saveMyRefBank() {
-      const msg = document.getElementById("myBankMsg");
+      var msg = document.getElementById("myBankMsg");
       if (!myId) {
         msg.textContent = "กรุณาเข้าสู่ระบบสมาชิกก่อนบันทึก";
         return;
       }
-      const bank = document.getElementById("myBankName").value.trim();
-      const no = document.getElementById("myBankNo").value.trim();
-      const acc = document.getElementById("myBankAcc").value.trim();
+      var bank = document.getElementById("myBankName").value.trim();
+      var no = document.getElementById("myBankNo").value.trim();
+      var acc = document.getElementById("myBankAcc").value.trim();
       if (!bank || !no || !acc) {
         msg.textContent = "กรุณากรอกข้อมูลบัญชีให้ครบทุกช่อง";
         return;
       }
-      const map = JSON.parse(localStorage.getItem("fts_ref_banks") || "{}");
-      map[myId] = { bank, no, acc };
+      var map = JSON.parse(localStorage.getItem("fts_ref_banks") || "{}");
+      map[myId] = { bank: bank, no: no, acc: acc };
       localStorage.setItem("fts_ref_banks", JSON.stringify(map));
-      msg.textContent = `บันทึกบัญชีของรหัส ${myId} เรียบร้อยแล้ว`;
+      msg.textContent = "บันทึกบัญชีของรหัส " + myId + " เรียบร้อยแล้ว";
     }
 
     function logoutPartner() {
@@ -356,3 +451,4 @@
   </script>
 </body>
 </html>
+

@@ -247,23 +247,247 @@ if (/^\d+$/.test(myId)) {
       window.location.href = "index.html";
     }
   </script>
+<style>
+  .ref-table-wrap { overflow-x: auto; margin-top: 8px; }
+  .ref-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+  .ref-table th { background: #f0fdf4; color: #14532d; padding: 8px; border-bottom: 1px solid #bbf7d0; }
+  .ref-table td { padding: 8px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+  .ref-order-link { font-weight: 700; color: #15803d; text-decoration: none; }
+  .ref-sub { display: block; font-size: 11px; color: #64748b; margin-top: 2px; }
+  .badge-paid { background: #dcfce7; color: #15803d; padding: 2px 6px; border-radius: 6px; font-weight: 600; font-size: 11px; }
+  .badge-wait { background: #fef9c3; color: #854d0e; padding: 2px 6px; border-radius: 6px; font-weight: 600; font-size: 11px; }
+</style>
+
 <script>
 (async function () {
-  const SUPABASE_URL = "https://" + "svzqgraipzovjcptpmxd.supabase.co/rest/v1";
+  const SUPABASE_URL = "https://supabase.co";
   const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN2enFncmFpcHpvdmpjcHRwbXhkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0OTUzMTUsImV4cCI6MjExMzA3MTMxNX0.Lkj0EXajx0U0zEAA_7IWvqW4L0wb9gRnQzlPY8iROgo";
-
-  const headers = {
-    apikey: SUPABASE_KEY,
-    Authorization: "Bearer " + SUPABASE_KEY
-  };
+  const headers = { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY };
 
   const text = document.body.innerText || "";
   const m = text.match(/รหัสผู้แนะนำของคุณ:\s*([^\n\r]+)/);
- const rawRef = m ? m[1].trim().toUpperCase() : "";
-const codeMap = { "1": "FTS-2601", "2": "FTS-2602" };
-const myRef = codeMap[rawRef] || (/^\d+$/.test(rawRef) ? "FTS-" + (2600 + Number(rawRef)) : rawRef);
-const altRef = rawRef;
-if (!myRef) return;
+  const rawRef = m ? m[1].trim().toUpperCase() : "";
+  const codeMap = { "1": "FTS-2601", "2": "FTS-2602" };
+  const myRef = codeMap[rawRef] || (/^\d+$/.test(rawRef) ? "FTS-" + (2600 + Number(rawRef)) : rawRef);
+  const altRef = rawRef;
+  if (!myRef) return;
+
+  const isAdmin = new URLSearchParams(window.location.search).get("admin") === "รหัสลับแอดมิน";
+
+  function normPhone(p) {
+    return String(p || "").replace(/\D/g, "");
+  }
+
+  function buyerStatusBadge(st) {
+    if (st === "approved" || st === "paid") return "ยืนยันสลิปแล้ว";
+    return "รอตรวจสอบสลิป";
+  }
+
+  function adminStatusBadge(st) {
+    if (st === "paid") return "จ่ายค่าแนะนำแล้ว";
+    if (st === "approved") return "ยืนยันสลิปแล้ว (รอจ่ายค่าแนะนำ)";
+    return "รอตรวจสอบสลิป";
+  }
+
+  window.updateOrderStatus = async function (orderId, nextStatus) {
+    try {
+      const res = await fetch(
+        SUPABASE_URL + "/orders?id=eq." + encodeURIComponent(orderId),
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: SUPABASE_KEY,
+            Authorization: "Bearer " + SUPABASE_KEY,
+            Prefer: "return=minimal"
+          },
+          body: JSON.stringify({ status: nextStatus })
+        }
+      );
+      if (!res.ok) {
+        const errText = await res.text();
+        alert("อัปเดตสถานะไม่สำเร็จ (HTTP " + res.status + "): " + errText.slice(0, 120));
+        return;
+      }
+      location.reload();
+    } catch (e) {
+      alert("เชื่อมต่อไม่ได้: " + e.message);
+    }
+  };
+
+  function renderOrderCards(rows, emptyMsg, mode) {
+    if (!rows.length) {
+      return "<div style='font-size:14px;color:#64748b;padding:4px 0;'>" + emptyMsg + "</div>";
+    }
+    return rows.map(function (r) {
+      const dt = r.created_at ? new Date(r.created_at).toLocaleString("th-TH") : "-";
+      const bags = Number(r.bags) || 0;
+      const comm = Number(r.commission) || bags * 20;
+      const statusText = mode === "buyer" ? buyerStatusBadge(r.status) : adminStatusBadge(r.status);
+      const refLine = mode === "buyer"
+        ? "<div>รหัสอ้างอิง: " + (r.ref_code || "-") + "</div>"
+        : "<div>รหัสผู้แนะนำ: " + (r.ref_code || "-") + " | ค่าแนะนำ: " + comm.toLocaleString() + " บาท</div>";
+
+      let btns = "";
+      if (mode === "admin" && r.status !== "paid") {
+        btns = "<div style='display:flex;gap:8px;margin-top:8px;'>" +
+          (r.status !== "approved"
+            ? "<button type='button' onclick='updateOrderStatus(" + r.id + ", \"approved\")' style='flex:1;padding:8px;border:none;border-radius:8px;background:#15803d;color:#fff;font-weight:600;cursor:pointer;'>ยืนยันสลิป</button>"
+            : "") +
+          "<button type='button' onclick='updateOrderStatus(" + r.id + ", \"paid\")' style='flex:1;padding:8px;border:none;border-radius:8px;background:#0369a1;color:#fff;font-weight:600;cursor:pointer;'>จ่ายค่ากระสอบแล้ว (" + comm.toLocaleString() + " บ.)</button>" +
+          "</div>";
+      }
+
+      return (
+        "<div style='border:1px solid #bbf7d0;border-radius:10px;padding:10px;margin-top:8px;background:#f0fdf4;font-size:14px;line-height:1.5;'>" +
+        "<div><strong>ออเดอร์ #" + (r.id || "-") + "</strong> (" + statusText + ")</div>" +
+        "<div>เวลา: " + dt + "</div>" +
+        "<div>สินค้า: " + (r.order_detail || "-") + "</div>" +
+        "<div>จำนวน: " + bags + " กระสอบ | ยอดโอน: " + (r.amount || "-") + "</div>" +
+        refLine +
+        "<div>ผู้รับ: " + (r.customer_name || "-") + " (" + (r.customer_phone || "-") + ")</div>" +
+        btns +
+        "</div>"
+      );
+    }).join("");
+  }
+
+  let label = "";
+  let myOrdersHtml = "";
+  let refOrdersHtml = "";
+  let adminHtml = "";
+
+  try {
+    const memberFilter = altRef !== myRef
+      ? `or=(member_id.eq.${encodeURIComponent(altRef)},member_id.eq.${encodeURIComponent(myRef)})`
+      : `member_id=eq.${encodeURIComponent(myRef)}`;
+
+    const memRes = await fetch(
+      SUPABASE_URL + "/members?" + memberFilter + "&select=member_id,phone",
+      { headers }
+    );
+    const memRows = memRes.ok ? await memRes.json() : [];
+    const myPhone = memRows.length ? normPhone(memRows[0].phone) : "";
+
+    const ordRes = await fetch(
+      SUPABASE_URL + "/orders?select=id,created_at,ref_code,order_detail,amount,bags,commission,customer_name,customer_phone,status&order=id.desc&limit=100",
+      { headers }
+    );
+
+    if (!ordRes.ok) {
+      const errText = await ordRes.text();
+      label = "ยอดแนะนำสะสม (HTTP " + ordRes.status + ": " + errText.slice(0, 120) + ")";
+      myOrdersHtml = "<div style='font-size:14px;color:#b91c1c;'>โหลดข้อมูลไม่สำเร็จ: HTTP " + ordRes.status + "</div>";
+      refOrdersHtml = myOrdersHtml;
+    } else {
+      const allOrders = await ordRes.json();
+      const refCodes = new Set([myRef, altRef]);
+
+      const refOrders = allOrders.filter(function (r) {
+        return refCodes.has(String(r.ref_code || "").trim().toUpperCase());
+      });
+
+      const myOrders = myPhone
+        ? allOrders.filter(function (r) { return normPhone(r.customer_phone) === myPhone; })
+        : [];
+
+      const bags = refOrders.reduce((s, r) => s + (Number(r.bags) || 0), 0);
+      const bath = refOrders.reduce((s, r) => s + (Number(r.commission) || (Number(r.bags) || 0) * 20), 0);
+
+      label = "ยอดแนะนำสะสม (รหัส " + myRef + "): " + bags + " กระสอบ (" + bath.toLocaleString() + " บาท)";
+
+      myOrdersHtml = renderOrderCards(
+        myOrders,
+        myPhone ? "ยังไม่มีรายการสั่งซื้อจากเบอร์ " + myPhone : "ไม่พบเบอร์โทรสมาชิกในระบบ",
+        "buyer"
+      );
+
+      refOrdersHtml = !refOrders.length
+        ? "<div style='font-size:13px;color:#666;padding:4px 0;'>ยังไม่มีรายการที่ใช้รหัสแนะนำฉัน</div>"
+        : "<div class='ref-table-wrap'><table class='ref-table'>" +
+          "<thead><tr>" +
+          "<th>ออเดอร์</th>" +
+          "<th>จำนวน/ยอด</th>" +
+          "<th>ค่าแนะนำ</th>" +
+          "<th>สถานะ</th>" +
+          "</tr></thead><tbody>" +
+          refOrders.map(function (r) {
+            const orderNo = r.order_no ?? r.orderNo ?? r.order_id ?? r.id ?? "";
+            const created = r.created_at ? new Date(r.created_at).toLocaleDateString("th-TH") : "";
+            const rBags = Number(r.bags || 0);
+            const total = Number(r.total ?? r.total_amount ?? r.amount ?? 0);
+            const comm = Number(r.commission || rBags * 20);
+            const name = r.customer_name ?? r.customerName ?? r.receiver_name ?? r.name ?? "-";
+            const status = adminStatusBadge(r.status);
+            const badgeCls = r.status === "paid" ? "badge-paid" : "badge-wait";
+            const link = "admin.html?order=" + encodeURIComponent(orderNo);
+
+            return "<tr>" +
+              "<td><a class='ref-order-link' href='" + link + "'>#" + orderNo + "</a>" +
+              (created ? "<span class='ref-sub'>" + created + "</span>" : "") + "</td>" +
+              "<td><strong>" + rBags + " กระสอบ</strong>" +
+              (total ? "<span class='ref-sub'>" + total.toLocaleString("th-TH", { minimumFractionDigits: 2 }) + " บ.</span>" : "") + "</td>" +
+              "<td><strong>" + (comm ? "+" + comm.toLocaleString("th-TH") + " บ." : "—") + "</strong>" +
+              "<span class='ref-sub'>" + name + "</span></td>" +
+              "<td><span class='" + badgeCls + "'>" + status + "</span></td>" +
+              "</tr>";
+          }).join("") +
+          "</tbody></table></div>";
+
+      if (isAdmin) {
+        adminHtml = "<h3 style='margin:16px 0 6px 0;font-size:17px;color:#0369a1;'>จัดการยืนยันสลิปและจ่ายค่ากระสอบ (แอดมิน)</h3>" +
+          renderOrderCards(allOrders, "ยังไม่มีออเดอร์ในระบบ", "admin");
+      }
+    }
+  } catch (e) {
+    label = "ยอดแนะนำสะสม (error: " + e.message + ")";
+    myOrdersHtml = "<div style='font-size:14px;color:#b91c1c;'>เชื่อมต่อไม่ได้: " + e.message + "</div>";
+    refOrdersHtml = myOrdersHtml;
+  }
+
+  // อัปเดตเฉพาะ Element ที่มีข้อความยอดแนะนำสะสม เพื่อไม่ให้กระทบปุ่มอื่นในหน้าเว็บ
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    if (node.nodeValue && node.nodeValue.includes("ยอดแนะนำสะสม")) {
+      node.nodeValue = node.nodeValue.replace(/ยอดแนะนำสะสม[\s\S]*?บาท\)/, label);
+    }
+  }
+
+  const oldBox = document.getElementById("orderHistoryBox");
+  if (oldBox) oldBox.remove();
+
+  const box = document.createElement("div");
+  box.id = "orderHistoryBox";
+  box.style.cssText = "margin:14px;padding:16px;background:#ffffff;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,0.06);";
+  box.innerHTML =
+    "<h3 style='margin:0 0 6px 0;font-size:17px;color:#14532d;'>ประวัติการสั่งซื้อของฉัน</h3>" +
+    myOrdersHtml +
+<style>
+  .ref-table-wrap { overflow-x: auto; margin-top: 8px; }
+  .ref-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+  .ref-table th { background: #f0fdf4; color: #14532d; padding: 8px; border-bottom: 1px solid #bbf7d0; }
+  .ref-table td { padding: 8px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+  .ref-order-link { font-weight: 700; color: #15803d; text-decoration: none; }
+  .ref-sub { display: block; font-size: 11px; color: #64748b; margin-top: 2px; }
+  .badge-paid { background: #dcfce7; color: #15803d; padding: 2px 6px; border-radius: 6px; font-weight: 600; font-size: 11px; }
+  .badge-wait { background: #fef9c3; color: #854d0e; padding: 2px 6px; border-radius: 6px; font-weight: 600; font-size: 11px; }
+</style>
+
+<script>
+(async function () {
+  const SUPABASE_URL = "https://supabase.co";
+  const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN2enFncmFpcHpvdmpjcHRwbXhkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0OTUzMTUsImV4cCI6MjExMzA3MTMxNX0.Lkj0EXajx0U0zEAA_7IWvqW4L0wb9gRnQzlPY8iROgo";
+  const headers = { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY };
+
+  const text = document.body.innerText || "";
+  const m = text.match(/รหัสผู้แนะนำของคุณ:\s*([^\n\r]+)/);
+  const rawRef = m ? m[1].trim().toUpperCase() : "";
+  const codeMap = { "1": "FTS-2601", "2": "FTS-2602" };
+  const myRef = codeMap[rawRef] || (/^\d+$/.test(rawRef) ? "FTS-" + (2600 + Number(rawRef)) : rawRef);
+  const altRef = rawRef;
+  if (!myRef) return;
+
   const isAdmin = new URLSearchParams(window.location.search).get("admin") === "รหัสลับแอดมิน";
 
   function normPhone(p) {
@@ -316,15 +540,13 @@ if (!myRef) return;
       const bags = Number(r.bags) || 0;
       const comm = Number(r.commission) || bags * 20;
       const statusText = mode === "buyer" ? buyerStatusBadge(r.status) : adminStatusBadge(r.status);
-      const refLine =
-        mode === "buyer"
-          ? "<div>รหัสอ้างอิง: " + (r.ref_code || "-") + "</div>"
-          : "<div>รหัสผู้แนะนำ: " + (r.ref_code || "-") + " | ค่าแนะนำ: " + comm.toLocaleString() + " บาท</div>";
+      const refLine = mode === "buyer"
+        ? "<div>รหัสอ้างอิง: " + (r.ref_code || "-") + "</div>"
+        : "<div>รหัสผู้แนะนำ: " + (r.ref_code || "-") + " | ค่าแนะนำ: " + comm.toLocaleString() + " บาท</div>";
 
       let btns = "";
       if (mode === "admin" && r.status !== "paid") {
-        btns =
-          "<div style='display:flex;gap:8px;margin-top:8px;'>" +
+        btns = "<div style='display:flex;gap:8px;margin-top:8px;'>" +
           (r.status !== "approved"
             ? "<button type='button' onclick='updateOrderStatus(" + r.id + ", \"approved\")' style='flex:1;padding:8px;border:none;border-radius:8px;background:#15803d;color:#fff;font-weight:600;cursor:pointer;'>ยืนยันสลิป</button>"
             : "") +
@@ -352,10 +574,9 @@ if (!myRef) return;
   let adminHtml = "";
 
   try {
-    const memberFilter =
-      altRef !== myRef
-        ? `or=(member_id.eq.${encodeURIComponent(altRef)},member_id.eq.${encodeURIComponent(myRef)})`
-        : `member_id=eq.${encodeURIComponent(myRef)}`;
+    const memberFilter = altRef !== myRef
+      ? `or=(member_id.eq.${encodeURIComponent(altRef)},member_id.eq.${encodeURIComponent(myRef)})`
+      : `member_id=eq.${encodeURIComponent(myRef)}`;
 
     const memRes = await fetch(
       SUPABASE_URL + "/members?" + memberFilter + "&select=member_id,phone&apikey=" + encodeURIComponent(SUPABASE_KEY),
@@ -365,9 +586,7 @@ if (!myRef) return;
     const myPhone = memRows.length ? normPhone(memRows[0].phone) : "";
 
     const ordRes = await fetch(
-      SUPABASE_URL +
-        "/orders?select=id,created_at,ref_code,order_detail,amount,bags,commission,customer_name,customer_phone,status&order=id.desc&limit=100&apikey=" +
-        encodeURIComponent(SUPABASE_KEY),
+      SUPABASE_URL + "/orders?select=id,created_at,ref_code,order_detail,amount,bags,commission,customer_name,customer_phone,status&order=id.desc&limit=100&apikey=" + encodeURIComponent(SUPABASE_KEY),
       { headers }
     );
 
@@ -383,14 +602,14 @@ if (!myRef) return;
       const refOrders = allOrders.filter(function (r) {
         return refCodes.has(String(r.ref_code || "").trim().toUpperCase());
       });
+
       const myOrders = myPhone
-        ? allOrders.filter(function (r) {
-            return normPhone(r.customer_phone) === myPhone;
-          })
+        ? allOrders.filter(function (r) { return normPhone(r.customer_phone) === myPhone; })
         : [];
 
       const bags = refOrders.reduce((s, r) => s + (Number(r.bags) || 0), 0);
       const bath = refOrders.reduce((s, r) => s + (Number(r.commission) || (Number(r.bags) || 0) * 20), 0);
+
       label = "ยอดแนะนำสะสม (รหัส " + myRef + "): " + bags + " กระสอบ (" + bath.toLocaleString() + " บาท)";
 
       myOrdersHtml = renderOrderCards(
@@ -398,95 +617,41 @@ if (!myRef) return;
         myPhone ? "ยังไม่มีรายการสั่งซื้อจากเบอร์ " + myPhone : "ไม่พบเบอร์โทรสมาชิกในระบบ",
         "buyer"
       );
-     refOrdersHtml = !refOrders.length
-  ? "<div style='font-size:13px;color:#666;'>ยังไม่มีรายการที่ใช้รหัสแนะนำฉัน</div>"
-  : "<div class='ref-table-wrap'><table class='ref-table'>" +
-      "<thead><tr>" +
-        "<th>ออเดอร์</th>" +
-        "<th>จำนวน/ยอด</th>" +
-        "<th>ค่าแนะนำ</th>" +
-        "<th>สถานะ</th>" +
-      "</tr></thead><tbody>" +
-      refOrders.map(function (r) {
-        const orderNo = r.order_no ?? r.orderNo ?? r.order_id ?? r.id ?? "";
-        const created = r.created_at ?? r.createdAt ?? r.date ?? "";
-        const bags = Number(r.bags || 0);
-        const total = Number(r.total ?? r.total_amount ?? r.amount ?? 0);
-        const comm = Number(r.commission || 0);
-        const name = r.customer_name ?? r.customerName ?? r.receiver_name ?? r.name ?? "-";
-        const status = String(r.commission_status ?? r.status ?? "รอตรวจสอบสลิป");
-        const badgeCls = status.includes("จ่าย") ? "badge-paid" : "badge-wait";
-        const link = "admin.html?order=" + encodeURIComponent(orderNo);
 
-        return "<tr>" +
-          "<td><a class='ref-order-link' href='" + link + "'>#" + orderNo + "</a>" +
-            (created ? "<span class='ref-sub'>" + created + "</span>" : "") +
-          "</td>" +
-          "<td><strong>" + bags + " กระสอบ</strong>" +
-            (total ? "<span class='ref-sub'>" + total.toLocaleString("th-TH", { minimumFractionDigits: 2 }) + " บ.</span>" : "") +
-          "</td>" +
-          "<td><strong>" + (comm ? "+" + comm.toLocaleString("th-TH") + " บ." : "—") + "</strong>" +
-            "<span class='ref-sub'>" + name + "</span>" +
-          "</td>" +
-          "<td><span class='" + badgeCls + "'>" + status + "</span></td>" +
-        "</tr>";
-      }).join("") +
-    "</tbody></table></div>";
-
-       });
-      const myOrders = myPhone
-        ? allOrders.filter(function (r) {
-            return normPhone(r.customer_phone) === myPhone;
-          })
-        : [];
-
-      const bags = refOrders.reduce((s, r) => s + (Number(r.bags) || 0), 0);
-      const bath = refOrders.reduce((s, r) => s + (Number(r.commission) || (Number(r.bags) || 0) * 20), 0);
-      label = "ยอดแนะนำสะสม (รหัส " + myRef + "): " + bags + " กระสอบ (" + bath.toLocaleString() + " บาท)";
-
-      myOrdersHtml = renderOrderCards(
-        myOrders,
-        myPhone ? "ยังไม่มีรายการสั่งซื้อจากเบอร์ " + myPhone : "ไม่พบเบอร์โทรสมาชิกในระบบ",
-        "buyer"
-      );
       refOrdersHtml = !refOrders.length
-        ? "<div style='font-size:13px;color:#666;'>ยังไม่มีรายการที่ใช้รหัสแนะนำ " + myRef + " / " + altRef + "</div>"
+        ? "<div style='font-size:13px;color:#666;padding:4px 0;'>ยังไม่มีรายการที่ใช้รหัสแนะนำฉัน</div>"
         : "<div class='ref-table-wrap'><table class='ref-table'>" +
-            "<thead><tr>" +
-              "<th>ออเดอร์</th>" +
-              "<th>จำนวน/ยอด</th>" +
-              "<th>ค่าแนะนำ</th>" +
-              "<th>สถานะ</th>" +
-            "</tr></thead><tbody>" +
-            refOrders.map(function (r) {
-              const orderNo = r.order_no ?? r.orderNo ?? r.order_id ?? r.id ?? "";
-              const created = r.created_at ?? r.createdAt ?? r.date ?? "";
-              const bags = Number(r.bags || 0);
-              const total = Number(r.total ?? r.total_amount ?? r.amount ?? 0);
-              const comm = Number(r.commission || 0);
-              const name = r.customer_name ?? r.customerName ?? r.receiver_name ?? r.name ?? "-";
-              const status = String(r.commission_status ?? r.status ?? "รอตรวจสอบสลิป");
-              const badgeCls = status.includes("จ่าย") ? "badge-paid" : "badge-wait";
-              const link = "admin.html?order=" + encodeURIComponent(orderNo);
+          "<thead><tr>" +
+          "<th>ออเดอร์</th>" +
+          "<th>จำนวน/ยอด</th>" +
+          "<th>ค่าแนะนำ</th>" +
+          "<th>สถานะ</th>" +
+          "</tr></thead><tbody>" +
+          refOrders.map(function (r) {
+            const orderNo = r.order_no ?? r.orderNo ?? r.order_id ?? r.id ?? "";
+            const created = r.created_at ? new Date(r.created_at).toLocaleDateString("th-TH") : "";
+            const rBags = Number(r.bags || 0);
+            const total = Number(r.total ?? r.total_amount ?? r.amount ?? 0);
+            const comm = Number(r.commission || rBags * 20);
+            const name = r.customer_name ?? r.customerName ?? r.receiver_name ?? r.name ?? "-";
+            const status = adminStatusBadge(r.status);
+            const badgeCls = r.status === "paid" ? "badge-paid" : "badge-wait";
+            const link = "admin.html?order=" + encodeURIComponent(orderNo);
 
-              return "<tr>" +
-                "<td><a class='ref-order-link' href='" + link + "'>#" + orderNo + "</a>" +
-                  (created ? "<span class='ref-sub'>" + created + "</span>" : "") +
-                "</td>" +
-                "<td><strong>" + bags + " กระสอบ</strong>" +
-                  (total ? "<span class='ref-sub'>" + total.toLocaleString("th-TH", { minimumFractionDigits: 2 }) + " บ.</span>" : "") +
-                "</td>" +
-                "<td><strong>" + (comm ? "+" + comm.toLocaleString("th-TH") + " บ." : "—") + "</strong>" +
-                  "<span class='ref-sub'>" + name + "</span>" +
-                "</td>" +
-                "<td><span class='" + badgeCls + "'>" + status + "</span></td>" +
+            return "<tr>" +
+              "<td><a class='ref-order-link' href='" + link + "'>#" + orderNo + "</a>" +
+              (created ? "<span class='ref-sub'>" + created + "</span>" : "") + "</td>" +
+              "<td><strong>" + rBags + " กระสอบ</strong>" +
+              (total ? "<span class='ref-sub'>" + total.toLocaleString("th-TH", { minimumFractionDigits: 2 }) + " บ.</span>" : "") + "</td>" +
+              "<td><strong>" + (comm ? "+" + comm.toLocaleString("th-TH") + " บ." : "—") + "</strong>" +
+              "<span class='ref-sub'>" + name + "</span></td>" +
+              "<td><span class='" + badgeCls + "'>" + status + "</span></td>" +
               "</tr>";
-            }).join("") +
+          }).join("") +
           "</tbody></table></div>";
 
       if (isAdmin) {
-        adminHtml =
-          "<h3 style='margin:16px 0 6px 0;font-size:17px;color:#0369a1;'>จัดการยืนยันสลิปและจ่ายค่ากระสอบ (แอดมิน)</h3>" +
+        adminHtml = "<h3 style='margin:16px 0 6px 0;font-size:17px;color:#0369a1;'>จัดการยืนยันสลิปและจ่ายค่ากระสอบ (แอดมิน)</h3>" +
           renderOrderCards(allOrders, "ยังไม่มีออเดอร์ในระบบ", "admin");
       }
     }
@@ -496,22 +661,13 @@ if (!myRef) return;
     refOrdersHtml = myOrdersHtml;
   }
 
-      if (isAdmin) {
-        adminHtml =
-          "<h3 style='margin:16px 0 6px 0;font-size:17px;color:#0369a1;'>จัดการยืนยันสลิปและจ่ายค่ากระสอบ (แอดมิน)</h3>" +
-          renderOrderCards(allOrders, "ยังไม่มีออเดอร์ในระบบ", "admin");
-      }
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    if (node.nodeValue && node.nodeValue.includes("ยอดแนะนำสะสม")) {
+      node.nodeValue = node.nodeValue.replace(/ยอดแนะนำสะสม[\s\S]*?บาท\)/, label);
     }
-  } catch (e) {
-    label = "ยอดแนะนำสะสม (error: " + e.message + ")";
-    myOrdersHtml = "<div style='font-size:14px;color:#b91c1c;'>เชื่อมต่อไม่ได้: " + e.message + "</div>";
-    refOrdersHtml = myOrdersHtml;
   }
-
-  document.body.innerHTML = document.body.innerHTML.replace(
-    /ยอดแนะนำสะสม[\s\S]*?บาท\)/,
-    label
-  );
 
   const oldBox = document.getElementById("orderHistoryBox");
   if (oldBox) oldBox.remove();
@@ -522,13 +678,14 @@ if (!myRef) return;
   box.innerHTML =
     "<h3 style='margin:0 0 6px 0;font-size:17px;color:#14532d;'>ประวัติการสั่งซื้อของฉัน</h3>" +
     myOrdersHtml +
-   "<h3 style='margin:16px 0 6px 0;font-size:17px;color:#14532d;'>รายการที่ใช้รหัสแนะนำฉัน (" + myRef +
+    "<h3 style='margin:16px 0 6px 0;font-size:17px;color:#14532d;'>รายการที่ใช้รหัสแนะนำฉัน (" + myRef + ")</h3>" +
     refOrdersHtml +
     adminHtml;
 
   const anchor = Array.from(document.querySelectorAll("h2, h3, div"))
     .find((el) => el.textContent && el.textContent.includes("บัญชีรับค่าแนะนำของฉัน"));
   const anchorCard = anchor && anchor.parentElement;
+
   if (anchorCard && anchorCard.parentElement) {
     anchorCard.parentElement.insertBefore(box, anchorCard);
   } else {

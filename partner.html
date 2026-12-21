@@ -81,6 +81,61 @@
       cursor: pointer;
     }
     .msg { margin-top: 8px; font-size: 12px; color: #15803d; font-weight: 600; }
+   .ref-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 10px;
+  border-radius: 10px;
+  border: 1px solid #d7e7dc;
+  background: #fff;
+}
+.ref-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+}
+.ref-table th,
+.ref-table td {
+  padding: 9px 8px;
+  border-bottom: 1px solid #edf2ef;
+  vertical-align: top;
+}
+.ref-table th {
+  background: #eff7f1;
+  color: #1b5e3a;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ref-order-link {
+  color: #1565c0;
+  font-weight: 700;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+.ref-sub {
+  display: block;
+  font-size: 11px;
+  color: #607066;
+  margin-top: 2px;
+}
+.badge-wait {
+  background: #fff4d6;
+  color: #8a5a00;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.badge-paid {
+  background: #dcf5e3;
+  color: #166534;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
   </style>
 </head>
 <body>
@@ -339,7 +394,41 @@
         myPhone ? "ยังไม่มีรายการสั่งซื้อจากเบอร์ " + myPhone : "ไม่พบเบอร์โทรสมาชิกในระบบ",
         "buyer"
       );
-      refOrdersHtml = renderOrderCards(
+     refOrdersHtml = !refOrders.length
+  ? "<div style='font-size:13px;color:#666;'>ยังไม่มีรายการที่ใช้รหัสแนะนำฉัน</div>"
+  : "<div class='ref-table-wrap'><table class='ref-table'>" +
+      "<thead><tr>" +
+        "<th>ออเดอร์</th>" +
+        "<th>จำนวน/ยอด</th>" +
+        "<th>ค่าแนะนำ</th>" +
+        "<th>สถานะ</th>" +
+      "</tr></thead><tbody>" +
+      refOrders.map(function (r) {
+        const orderNo = r.order_no ?? r.orderNo ?? r.order_id ?? r.id ?? "";
+        const created = r.created_at ?? r.createdAt ?? r.date ?? "";
+        const bags = Number(r.bags || 0);
+        const total = Number(r.total ?? r.total_amount ?? r.amount ?? 0);
+        const comm = Number(r.commission || 0);
+        const name = r.customer_name ?? r.customerName ?? r.receiver_name ?? r.name ?? "-";
+        const status = String(r.commission_status ?? r.status ?? "รอตรวจสอบสลิป");
+        const badgeCls = status.includes("จ่าย") ? "badge-paid" : "badge-wait";
+        const link = "admin.html?order=" + encodeURIComponent(orderNo);
+
+        return "<tr>" +
+          "<td><a class='ref-order-link' href='" + link + "'>#" + orderNo + "</a>" +
+            (created ? "<span class='ref-sub'>" + created + "</span>" : "") +
+          "</td>" +
+          "<td><strong>" + bags + " กระสอบ</strong>" +
+            (total ? "<span class='ref-sub'>" + total.toLocaleString("th-TH", { minimumFractionDigits: 2 }) + " บ.</span>" : "") +
+          "</td>" +
+          "<td><strong>" + (comm ? "+" + comm.toLocaleString("th-TH") + " บ." : "—") + "</strong>" +
+            "<span class='ref-sub'>" + name + "</span>" +
+          "</td>" +
+          "<td><span class='" + badgeCls + "'>" + status + "</span></td>" +
+        "</tr>";
+      }).join("") +
+    "</tbody></table></div>";
+
         refOrders,
         "ยังไม่มีรายการที่ใช้รหัสแนะนำ " + myRef + " / " + altRef,
         "referrer"
@@ -370,7 +459,7 @@
   box.innerHTML =
     "<h3 style='margin:0 0 6px 0;font-size:17px;color:#14532d;'>ประวัติการสั่งซื้อของฉัน</h3>" +
     myOrdersHtml +
-    "<h3 style='margin:16px 0 6px 0;font-size:17px;color:#14532d;'>รายการที่ใช้รหัสแนะนำฉัน (" + myRef + " / " + altRef + ")</h3>" +
+   "<h3 style='margin:16px 0 6px 0;font-size:17px;color:#14532d;'>รายการที่ใช้รหัสแนะนำฉัน (" + myRef +
     refOrdersHtml +
     adminHtml;
 

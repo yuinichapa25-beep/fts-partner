@@ -18,9 +18,12 @@
     .name { font-size: 15px; font-weight: 700; margin: 2px 0; }
     .desc { font-size: 12px; color: #4b5563; margin-bottom: 6px; }
     .price { font-size: 15px; font-weight: 700; color: #15803d; }
+    .stock-badge { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #e9f7ee; color: #14532d; }
+    .stock-badge.out { background: #fee2e2; color: #b91c1c; }
     .qty-box { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
-    .qty-box button { width: 30px; height: 30px; border: none; border-radius: 8px; background: #16a34a; color: #fff; font-size: 18px; cursor: pointer; }
-    .qty-box span { min-width: 24px; text-align: center; font-weight: 700; }
+    .qty-box button { width: 32px; height: 32px; border: none; border-radius: 8px; background: #16a34a; color: #fff; font-size: 18px; cursor: pointer; }
+    .qty-box button:disabled { background: #9ca3af; cursor: not-allowed; }
+    .qty-input { width: 58px; height: 32px; text-align: center; font-size: 15px; font-weight: 700; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #1f2937; }
     .cart-bar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid #d1d5db; padding: 12px 16px; box-shadow: 0 -4px 12px rgba(0,0,0,0.08); }
     .cart-inner { max-width: 680px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
     .cart-summary { font-size: 13px; line-height: 1.45; }
@@ -40,7 +43,7 @@
 <body>
   <header>
     <h1>แคตตาล็อกสินค้า</h1>
-    <a href="partner.html" class="back-btn">กลับหน้าสมาชิก</a>
+    <a href="partner.html?v=25" class="back-btn">กลับหน้าสมาชิก</a>
   </header>
 
   <div class="container" id="productList"></div>
@@ -72,17 +75,30 @@
 
   <script>
     const PRODUCTS = [
-      { id: "C01", name: "ปุ๋ยตราหงส์มรกต (50 กก.) สูตร 15-3-3", desc: "บำรุงราก ต้น กิ่ง ใบ", price: 660, comm: 20, image: "images/15-3-3.jpeg" },
-      { id: "C02", name: "ปุ๋ยตราหงส์มรกต (50 กก.) สูตร 19-4-4", desc: "บำรุงราก ต้น กิ่ง ใบ พลังคูณ2", price: 760, comm: 20, image: "images/19-4-4.jpeg" },
-      { id: "C03", name: "ปุ๋ยตราหงส์มรกต (50 กก.) สูตร 30-3-3", desc: "แตกกอ แตกกิ่ง พลังคูณ5", price: 860, comm: 20, image: "images/30-3-3.jpeg" },
-      { id: "C04", name: "ปุ๋ยตราเหยี่ยวดาวทอง (50 กก.) สูตร 16-16-16", desc: "เพิ่มแป้ง ขยายขนาด ทำหวาน", price: 980, comm: 20, image: "images/16-16-16.jpeg" },
-      { id: "C05", name: "ปุ๋ยตราเหยี่ยวดาวทอง (50 กก.) สูตร 5-5-25", desc: "เพิ่มน้ำยาง เพิ่มแป้ง ขยายลูก", price: 760, comm: 20, image: "images/5-5-25.jpeg" },
-      { id: "C06", name: "ปุ๋ยตราเหยี่ยวดาวทอง (50 กก.) สูตร 14-8-24", desc: "รวงใหญ่ ผลดก ลูกแน่น", price: 960, comm: 20, image: "images/14-8-24.jpeg" }
+      { id: "C01", name: "ปุ๋ยตราหงส์มรกต (50 กก.) สูตร 15-3-3", desc: "บำรุงราก ต้น กิ่ง ใบ", price: 660, comm: 20, stock: 100, image: "images/15-3-3.jpeg" },
+      { id: "C02", name: "ปุ๋ยตราหงส์มรกต (50 กก.) สูตร 19-4-4", desc: "บำรุงราก ต้น กิ่ง ใบ พลังคูณ2", price: 760, comm: 20, stock: 100, image: "images/19-4-4.jpeg" },
+      { id: "C03", name: "ปุ๋ยตราหงส์มรกต (50 กก.) สูตร 30-3-3", desc: "แตกกอ แตกกิ่ง พลังคูณ5", price: 860, comm: 20, stock: 100, image: "images/30-3-3.jpeg" },
+      { id: "C04", name: "ปุ๋ยตราเหยี่ยวดาวทอง (50 กก.) สูตร 16-16-16", desc: "เพิ่มแป้ง ขยายขนาด ทำหวาน", price: 980, comm: 20, stock: 100, image: "images/16-16-16.jpeg" },
+      { id: "C05", name: "ปุ๋ยตราเหยี่ยวดาวทอง (50 กก.) สูตร 5-5-25", desc: "เพิ่มน้ำยาง เพิ่มแป้ง ขยายลูก", price: 760, comm: 20, stock: 100, image: "images/5-5-25.jpeg" },
+      { id: "C06", name: "ปุ๋ยตราเหยี่ยวดาวทอง (50 กก.) สูตร 14-8-24", desc: "รวงใหญ่ ผลดก ลูกแน่น", price: 960, comm: 20, stock: 100, image: "images/14-8-24.jpeg" }
     ];
 
     const CART_KEY = "fts_cart";
     let cart = {};
     try { cart = JSON.parse(localStorage.getItem(CART_KEY) || "{}") || {}; } catch (e) { cart = {}; }
+
+    function getProduct(id) {
+      return PRODUCTS.find(p => p.id === id);
+    }
+
+    function clampQty(id, rawVal) {
+      const p = getProduct(id);
+      const maxStock = p ? Number(p.stock) : 0;
+      let n = parseInt(String(rawVal || "0").replace(/\D/g, ""), 10) || 0;
+      if (n < 0) n = 0;
+      if (n > maxStock) n = maxStock;
+      return n;
+    }
 
     function getMemberLabel() {
       const savedUser = localStorage.getItem("fts_user");
@@ -99,22 +115,50 @@
       localStorage.setItem(CART_KEY, JSON.stringify(cart));
     }
 
+    function updateTotalsOnly() {
+      let totalQty = 0;
+      let totalPrice = 0;
+      PRODUCTS.forEach(p => {
+        const qty = cart[p.id] || 0;
+        totalQty += qty;
+        totalPrice += qty * p.price;
+      });
+      document.getElementById("totalQty").textContent = totalQty.toLocaleString();
+      document.getElementById("totalPrice").textContent = totalPrice.toLocaleString();
+    }
+
     function changeQty(id, delta) {
-      const next = (cart[id] || 0) + delta;
+      const next = clampQty(id, (cart[id] || 0) + delta);
       if (next <= 0) delete cart[id];
       else cart[id] = next;
       saveCart();
       renderProducts();
     }
 
+    function setQtyDirect(id, inputEl) {
+      const next = clampQty(id, inputEl.value);
+      inputEl.value = next;
+      if (next <= 0) delete cart[id];
+      else cart[id] = next;
+      saveCart();
+      const remainEl = document.getElementById("remain-" + id);
+      const p = getProduct(id);
+      if (remainEl && p) {
+        const remain = Math.max(0, p.stock - next);
+        remainEl.textContent = remain > 0 ? `คงเหลือ ${remain.toLocaleString()} กระสอบ` : "สินค้าหมด";
+        remainEl.className = remain > 0 ? "stock-badge" : "stock-badge out";
+      }
+      updateTotalsOnly();
+    }
+
     function renderProducts() {
       const list = document.getElementById("productList");
-      let totalQty = 0, totalPrice = 0;
-
       list.innerHTML = PRODUCTS.map(p => {
-        const qty = cart[p.id] || 0;
-        totalQty += qty;
-        totalPrice += qty * p.price;
+        const qty = clampQty(p.id, cart[p.id] || 0);
+        if (qty > 0) cart[p.id] = qty;
+        else delete cart[p.id];
+        const remain = Math.max(0, p.stock - qty);
+        const out = remain <= 0;
         return `
           <div class="card">
             <img src="${p.image}" alt="${p.name}">
@@ -123,17 +167,18 @@
               <div class="name">${p.name}</div>
               <div class="desc">${p.desc}</div>
               <div class="price">${p.price.toLocaleString()} บาท</div>
+              <div id="remain-${p.id}" class="${out ? "stock-badge out" : "stock-badge"}">
+                ${out ? "สินค้าหมด" : `คงเหลือ ${remain.toLocaleString()} กระสอบ`}
+              </div>
               <div class="qty-box">
-                <button onclick="changeQty('${p.id}', -1)">−</button>
-                <span>${qty}</span>
-                <button onclick="changeQty('${p.id}', 1)">+</button>
+                <button type="button" onclick="changeQty('${p.id}', -1)" ${qty <= 0 ? "disabled" : ""}>−</button>
+                <input class="qty-input" type="number" inputmode="numeric" min="0" max="${p.stock}" value="${qty}" oninput="setQtyDirect('${p.id}', this)" onfocus="this.select()">
+                <button type="button" onclick="changeQty('${p.id}', 1)" ${qty >= p.stock ? "disabled" : ""}>+</button>
               </div>
             </div>
           </div>`;
       }).join("");
-
-      document.getElementById("totalQty").textContent = totalQty.toLocaleString();
-      document.getElementById("totalPrice").textContent = totalPrice.toLocaleString();
+      updateTotalsOnly();
     }
 
     function openSummary() {
@@ -143,7 +188,7 @@
       document.getElementById("orderStatus").textContent = "";
 
       const member = getMemberLabel();
-      memberEl.textContent = member ? `สมาชิก: ${member}` : "";
+            memberEl.textContent = member ? "สมาชิก: " + member : "";
 
       const selected = PRODUCTS.filter(p => (cart[p.id] || 0) > 0);
       if (selected.length === 0) {
@@ -155,13 +200,14 @@
           const q = cart[p.id];
           const linePrice = q * p.price;
           sumPrice += linePrice;
-          return `
-            <div class="summary-item">
-              <span style="flex:1;">${p.id} ${p.name} (x${q})</span>
-              <span style="white-space:nowrap;font-weight:600;">${linePrice.toLocaleString()} บ.</span>
-            </div>`;
+          return (
+            "<div class='summary-item'>" +
+              "<span style='flex:1;'>" + p.id + " " + p.name + " (x" + q + ")</span>" +
+              "<span style='white-space:nowrap;font-weight:600;'>" + linePrice.toLocaleString() + " บ.</span>" +
+            "</div>"
+          );
         }).join("");
-        totalsEl.textContent = `ยอดรวมสุทธิ: ${sumPrice.toLocaleString()} บาท`;
+        totalsEl.textContent = "ยอดรวมสุทธิ: " + sumPrice.toLocaleString() + " บาท";
       }
       document.getElementById("summaryModal").classList.add("open");
     }
@@ -174,7 +220,8 @@
       }
 
       const member = getMemberLabel() || "-";
-      let sumPrice = 0, sumComm = 0;
+      let sumPrice = 0;
+      let sumComm = 0;
       selected.forEach(p => {
         const q = cart[p.id];
         sumPrice += q * p.price;
@@ -189,9 +236,8 @@
         createdAt: new Date().toISOString()
       };
       localStorage.setItem("fts_last_order", JSON.stringify(order));
-    const orderSummary = order.items.map(it => `${it.id} ${it.name} จำนวน ${it.qty} กระสอบ`).join("\n");
-    window.location.href = `order.html?v=12&order=${encodeURIComponent(orderSummary)}&amount=${encodeURIComponent(Number(sumPrice).toFixed(2))}`;
-
+      const orderSummary = order.items.map(it => it.id + " " + it.name + " จำนวน " + it.qty + " กระสอบ").join("\n");
+      window.location.href = "order.html?v=12&order=" + encodeURIComponent(orderSummary) + "&amount=" + encodeURIComponent(Number(sumPrice).toFixed(2));
     }
 
     function closeSummary() {
@@ -209,3 +255,4 @@
   </script>
 </body>
 </html>
+

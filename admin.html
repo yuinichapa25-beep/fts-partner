@@ -169,20 +169,28 @@
         return "รอตรวจสอบสลิป";
       }
 
-      function formatItemsTable(itemsText) {
+            function formatItemsTable(itemsText) {
         const text = String(itemsText || "").trim();
         if (!text || text === "-") return "<div>สินค้า: -</div>";
 
-        const regex = /([A-Za-z0-9-]+)\s+(.+?)\s+จำนวน\s+(\d+\s*กระสอบ)/g;
+        const regex = /([A-Za-z0-9-]+)\s+(.+?)\s+จำนวน\s+(\d+)\s*กระสอบ(?:\s*(?:ราคา|รวม|เป็นเงิน|@)?\s*([\d,]+(?:\.\d{1,2})?)\s*(?:บาท|บ\.))?/g;
         const rows = [];
         let match;
 
         while ((match = regex.exec(text)) !== null) {
+          const code = match[1].trim();
+          const fullName = match[2].trim();
+          const qty = match[3].trim();
+          const formulaMatch = fullName.match(/สูตร\s*([0-9]+-[0-9]+-[0-9]+)/);
+          const formula = formulaMatch ? formulaMatch[1] : fullName;
+          const price = match[4] ? match[4].trim() : "-";
+
           rows.push(
             "<tr>" +
-              "<td>" + match[1] + "</td>" +
-              "<td>" + match[2] + "</td>" +
-              "<td class='qty'>" + match[3] + "</td>" +
+              "<td>" + code + "</td>" +
+              "<td>" + formula + "</td>" +
+              "<td class='qty'>" + qty + "</td>" +
+              "<td class='qty'>" + price + "</td>" +
             "</tr>"
           );
         }
@@ -196,8 +204,9 @@
             "<thead>" +
               "<tr>" +
                 "<th>รหัส</th>" +
-                "<th>สินค้า</th>" +
-                "<th>จำนวน</th>" +
+                "<th>สูตร</th>" +
+                "<th>จำนวนกระสอบ</th>" +
+                "<th>ราคา</th>" +
               "</tr>" +
             "</thead>" +
             "<tbody>" + rows.join("") + "</tbody>" +

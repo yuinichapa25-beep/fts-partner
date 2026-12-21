@@ -306,7 +306,7 @@
               : "";
 
             return (
-              "<div class='order-item'>" +
+              "<div id='order-" + r.it +"' class='order-item'>" +
                 "<div><strong>ออเดอร์ #" + (r.id || "-") + "</strong> (" + statusText(r.status) + ")</div>" +
                 "<div>เวลา: " + dt + "</div>" +
                 formatItemsTable(r.order_detail) +
@@ -316,7 +316,15 @@
                 btns +
               "</div>"
             );
-          }).join("");
+          }).join("");const targetOrder = new URLSearchParams(window.location.search).get("order");
+if (targetOrder) {
+  const targetEl = document.getElementById("order-" + targetOrder);
+  if (targetEl) {
+    targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+    targetEl.style.outline = "3px solid #f59e0b";
+    targetEl.style.backgroundColor = "#fffbeb";
+  }
+}
         } catch (e) {
           listEl.textContent = "เชื่อมต่อไม่ได้: " + e.message;
         }

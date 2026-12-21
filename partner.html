@@ -195,7 +195,11 @@
     try {
       const u = JSON.parse(localStorage.getItem("fts_user") || "null");
       if (u) {
-        myId = String(u.id || "").trim().toUpperCase();
+       myId = String(u.member_id || u.ref_code || u.code || u.id || "").trim().toUpperCase();
+if (/^\d+$/.test(myId)) {
+  myId = "FTS-" + String(2600 + Number(myId));
+}
+
         myName = String(u.name || "").trim();
       }
     } catch (e) {}

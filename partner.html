@@ -195,13 +195,18 @@
       <h2>สิทธิประโยชน์ผู้แนะนำ (เห็นเฉพาะสมาชิก)</h2>
       <div id="partnerRefSummary" class="summary"></div>
       <div style="font-size:13px;font-weight:700;margin-bottom:4px;">เรตค่าแนะนำต่อกระสอบ (50 กก.)</div>
-      <div class="rate-list">
-        • P01 ปุ๋ยตราหงส์มรกต 15-3-3 — <b>20 บาท/กระสอบ</b><br>
-        • P02 ปุ๋ยตราหงส์มรกต 19-4-4 — <b>20 บาท/กระสอบ</b><br>
-        • P03 ปุ๋ยตราหงส์มรกต 30-3-3 — <b>20 บาท/กระสอบ</b><br>
-        • P04 ปุ๋ยตราเหยี่ยวดาวทอง 16-16-16 — <b>20 บาท/กระสอบ</b><br>
-        • P05 ปุ๋ยตราเหยี่ยวดาวทอง 5-5-25 — <b>20 บาท/กระสอบ</b><br>
-        • P06 ปุ๋ยตราเหยี่ยวดาวทอง 14-8-24 — <b>20 บาท/กระสอบ</b>
+           <div class="rate-list">
+        • C01 ปุ๋ยตราหงส์มรกต 15-3-3 — <b>20 บาท/กระสอบ</b><br>
+        • C02 ปุ๋ยตราหงส์มรกต 19-4-4 — <b>20 บาท/กระสอบ</b><br>
+        • C03 ปุ๋ยตราหงส์มรกต 30-3-3 — <b>20 บาท/กระสอบ</b><br>
+        • C04 ปุ๋ยตราเหยี่ยวดาวทอง 16-16-16 — <b>20 บาท/กระสอบ</b><br>
+        • C05 ปุ๋ยตราเหยี่ยวดาวทอง 5-5-25 — <b>20 บาท/กระสอบ</b><br>
+        • C06 ปุ๋ยตราเหยี่ยวดาวทอง 14-8-24 — <b>20 บาท/กระสอบ</b><br>
+        • OC01 ปุ๋ยตราหงส์มรกต 6-3-3 — <b>20 บาท/กระสอบ</b><br>
+        • OC02 ปุ๋ยตราหงส์มรกต 8-8-8 — <b>20 บาท/กระสอบ</b><br>
+        • OC03 ปุ๋ยตราหงส์มรกต 12-3-3 — <b>20 บาท/กระสอบ</b><br>
+        • A01 ปุ๋ยตราทุเรียนหยก ไตรโคฮิวมิก — <b>40 บาท/กระสอบ</b><br>
+        • S01 ปุ๋ยตราทุเรียนหยก สารปรับปรุงดิน — <b>40 บาท/กระสอบ</b>
       </div>
     </div>
 
@@ -244,8 +249,23 @@
       return "รอตรวจสอบสลิป";
     }
 
-    function formatItemsLines(txt) {
-      return String(txt || "-").replace(/\s+(?=[PC]0[1-6]\b)/g, "\n");
+      function formatItemsLines(txt) {
+      return String(txt || "-").replace(/\s+(?=(?:C0[1-6]|OC0[1-3]|A01|S01|P0[1-6])\b)/g, "\n");
+    }
+
+    function calcFallbackComm(orderDetail, bags) {
+      var txt = String(orderDetail || "");
+      var matches = txt.matchAll(/\b(C0[1-6]|OC0[1-3]|A01|S01)\b[^\n]*?จำนวน\s*(\d+)/g);
+      var sum = 0;
+      var found = false;
+      for (var m of matches) {
+        found = true;
+        var code = m[1];
+        var qty = Number(m[2]) || 0;
+        var rate = (code === "A01" || code === "S01") ? 40 : 20;
+        sum += qty * rate;
+      }
+      return found ? sum : (bags * 20);
     }
 
     function el(tag, cls, text) {
@@ -349,7 +369,10 @@
           var dOnly = r.created_at ? new Date(r.created_at).toLocaleDateString("th-TH") : "";
           var bags = Number(r.bags) || 0;
           var amt = Number(r.amount || 0);
-          var comm = Number(r.commission) || bags * 20;
+          var comm = (r.commission !== null && r.commission !== undefined && Number(r.commission) > 0)
+            ? Number(r.commission)
+            : calcFallbackComm(r.order_detail, bags);
+
           totalBags += bags;
           totalComm += comm;
 

@@ -82,6 +82,16 @@
       margin-top: 2px;
       line-height: 1.3;
     }
+    .tier-tag {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      margin-top: 3px;
+    }
+    .tier-1 { background: #dcfce7; color: #15803d; }
+    .tier-2 { background: #e0f2fe; color: #0369a1; }
     .credit-val { color: #15803d; font-weight: 700; font-size: 13px; }
     .badge {
       display: inline-block;
@@ -160,7 +170,7 @@
       <h2>ประวัติการสั่งซื้อของฉัน</h2>
       <div id="myOrderList"><div class="empty-box">กำลังโหลดข้อมูล...</div></div>
 
-      <h2 id="refListTitle" class="section-gap">รายการที่ใช้รหัสแนะนำฉัน</h2>
+      <h2 id="refListTitle" class="section-gap">รายการค่าแนะนำเครือข่าย (2 ชั้น)</h2>
       <div class="ref-table-wrap">
         <table class="ref-table">
           <thead>
@@ -192,21 +202,13 @@
     </div>
 
     <div class="box">
-      <h2>สิทธิประโยชน์ผู้แนะนำ (เห็นเฉพาะสมาชิก)</h2>
+      <h2>สิทธิประโยชน์ผู้แนะนำ (ระบบ 2 ชั้น)</h2>
       <div id="partnerRefSummary" class="summary"></div>
-      <div style="font-size:13px;font-weight:700;margin-bottom:4px;">เรตค่าแนะนำต่อกระสอบ (50 กก.)</div>
-           <div class="rate-list">
-        • C01 ปุ๋ยตราหงส์มรกต 15-3-3 — <b>20 บาท/กระสอบ</b><br>
-        • C02 ปุ๋ยตราหงส์มรกต 19-4-4 — <b>20 บาท/กระสอบ</b><br>
-        • C03 ปุ๋ยตราหงส์มรกต 30-3-3 — <b>20 บาท/กระสอบ</b><br>
-        • C04 ปุ๋ยตราเหยี่ยวดาวทอง 16-16-16 — <b>20 บาท/กระสอบ</b><br>
-        • C05 ปุ๋ยตราเหยี่ยวดาวทอง 5-5-25 — <b>20 บาท/กระสอบ</b><br>
-        • C06 ปุ๋ยตราเหยี่ยวดาวทอง 14-8-24 — <b>20 บาท/กระสอบ</b><br>
-        • OC01 ปุ๋ยตราหงส์มรกต 6-3-3 — <b>20 บาท/กระสอบ</b><br>
-        • OC02 ปุ๋ยตราหงส์มรกต 8-8-8 — <b>20 บาท/กระสอบ</b><br>
-        • OC03 ปุ๋ยตราหงส์มรกต 12-3-3 — <b>20 บาท/กระสอบ</b><br>
-        • A01 ปุ๋ยตราทุเรียนหยก ไตรโคฮิวมิก — <b>40 บาท/กระสอบ</b><br>
-        • S01 ปุ๋ยตราทุเรียนหยก สารปรับปรุงดิน — <b>40 บาท/กระสอบ</b>
+      <div style="font-size:13px;font-weight:700;margin-bottom:4px;">โครงสร้างค่าแนะนำต่อกระสอบ (50 กก.)</div>
+      <div class="rate-list">
+        • <b>ชั้นที่ 1 (แนะนำตรง):</b> รับ <b>20 บาท/กระสอบ</b> (รุ่น A01, S01 รับ 40 บาท/กระสอบ)<br>
+        • <b>ชั้นที่ 2 (ลูกทีมแนะนำต่อ):</b> รับ <b>5 บาท/กระสอบ</b> ทุกรายการสั่งซื้อในสายงานชั้นที่ 2<br>
+        • คำนวณต่อเนื่องอัตโนมัติเมื่อลูกค้าสั่งซื้อและแอดมินยืนยันยอดแล้ว
       </div>
     </div>
 
@@ -249,11 +251,11 @@
       return "รอตรวจสอบสลิป";
     }
 
-      function formatItemsLines(txt) {
+    function formatItemsLines(txt) {
       return String(txt || "-").replace(/\s+(?=(?:C0[1-6]|OC0[1-3]|A01|S01|P0[1-6])\b)/g, "\n");
     }
 
-    function calcFallbackComm(orderDetail, bags) {
+    function calcTier1Comm(orderDetail, bags) {
       var txt = String(orderDetail || "");
       var matches = txt.matchAll(/\b(C0[1-6]|OC0[1-3]|A01|S01)\b[^\n]*?จำนวน\s*(\d+)/g);
       var sum = 0;
@@ -300,16 +302,18 @@
     }
 
     document.getElementById("refListTitle").textContent = myId
-      ? "รายการที่ใช้รหัสแนะนำฉัน (" + myId + ")"
-      : "รายการที่ใช้รหัสแนะนำฉัน";
+      ? "รายการค่าแนะนำเครือข่ายของฉัน (" + myId + ")"
+      : "รายการค่าแนะนำเครือข่าย (2 ชั้น)";
 
-    function renderAll(rows, errText) {
-      var list = Array.isArray(rows) ? rows : new Array();
+    function renderAll(orders, members, pvEntries, errText) {
+      var list = Array.isArray(orders) ? orders : [];
+      var memberList = Array.isArray(members) ? members : [];
+      var pvList = Array.isArray(pvEntries) ? pvEntries : [];
+
       var myBox = document.getElementById("myOrderList");
       var tbody = document.getElementById("refOrderRows");
       myBox.textContent = "";
       tbody.textContent = "";
-
       if (errText) {
         myBox.appendChild(el("div", "empty-box", "โหลดข้อมูลไม่สำเร็จ: " + errText));
         var errTr = el("tr");
@@ -328,36 +332,62 @@
         var rf = normCode(r.ref_code);
         if (myPhone && ph) return ph === myPhone;
         return rf === myId;
-      }) : new Array();
+      }) : [];
 
       if (!myOrders.length) {
         myBox.appendChild(el("div", "empty-box", "ยังไม่มีประวัติการสั่งซื้อของรหัสนี้"));
       } else {
-                myOrders.forEach(function (r) {
+        myOrders.forEach(function (r) {
           var dt = r.created_at ? new Date(r.created_at).toLocaleString("th-TH") : "-";
           var bags = Number(r.bags) || 0;
           var amt = Number(r.amount || 0).toFixed(2);
-          var lines = new Array(
+          var lines = [
             "ออเดอร์ #" + r.id + " (" + statusText(r.status) + ")",
             "เวลา: " + dt,
             "สินค้า:\n" + formatItemsLines(r.order_detail),
             "จำนวน: " + bags.toLocaleString() + " กระสอบ | ยอดโอน: " + amt,
             "รหัสอ้างอิง: " + (normCode(r.ref_code) || "-"),
             "ผู้รับ: " + (r.customer_name || "-") + (r.customer_phone ? " (" + r.customer_phone + ")" : "")
-          );
+          ];
           myBox.appendChild(el("div", "order-card", lines.join("\n")));
         });
       }
 
-      var refOrders = myId ? list.filter(function (r) {
-        return normCode(r.ref_code) === myId;
-      }) : new Array();
+      var tier1MemberIds = new Set();
+      memberList.forEach(function (m) {
+        var mId = normCode(m.member_id || m.id);
+        var sponsor = normCode(m.referrer);
+        if (myId && sponsor === myId && mId) {
+          tier1MemberIds.add(mId);
+        }
+      });
+
+      var pvByOrderId = {};
+      pvList.forEach(function (entry) {
+        if (normCode(entry.ref_code) === myId && entry.order_id) {
+          pvByOrderId[String(entry.order_id)] = Number(entry.amount) || 0;
+        }
+      });
+
+      var networkOrders = [];
+      if (myId) {
+        list.forEach(function (r) {
+          var orderRef = normCode(r.ref_code);
+          var hasPvRecord = Object.prototype.hasOwnProperty.call(pvByOrderId, String(r.id));
+          if (orderRef === myId) {
+            networkOrders.push({ order: r, tier: 1 });
+          } else if (tier1MemberIds.has(orderRef) || hasPvRecord) {
+            networkOrders.push({ order: r, tier: 2 });
+          }
+        });
+      }
 
       var totalBags = 0;
       var totalComm = 0;
-      if (!refOrders.length) {
+
+      if (!networkOrders.length) {
         var emptyTr = el("tr");
-        var emptyTd = el("td", "", "ยังไม่มีรายการที่ใช้รหัสแนะนำนี้");
+        var emptyTd = el("td", "", "ยังไม่มีรายการค่าแนะนำในสายงาน");
         emptyTd.colSpan = 4;
         emptyTd.style.textAlign = "center";
         emptyTd.style.color = "#6b7280";
@@ -365,13 +395,23 @@
         emptyTr.appendChild(emptyTd);
         tbody.appendChild(emptyTr);
       } else {
-        refOrders.forEach(function (r) {
+        networkOrders.forEach(function (item) {
+          var r = item.order;
+          var tier = item.tier;
           var dOnly = r.created_at ? new Date(r.created_at).toLocaleDateString("th-TH") : "";
           var bags = Number(r.bags) || 0;
           var amt = Number(r.amount || 0);
-          var comm = (r.commission !== null && r.commission !== undefined && Number(r.commission) > 0)
-            ? Number(r.commission)
-            : calcFallbackComm(r.order_detail, bags);
+
+          var comm = 0;
+          if (Object.prototype.hasOwnProperty.call(pvByOrderId, String(r.id))) {
+            comm = pvByOrderId[String(r.id)];
+          } else if (tier === 1) {
+            comm = (r.commission !== null && r.commission !== undefined && Number(r.commission) > 0)
+              ? Number(r.commission)
+              : calcTier1Comm(r.order_detail, bags);
+          } else {
+            comm = bags * 5;
+          }
 
           totalBags += bags;
           totalComm += comm;
@@ -383,6 +423,7 @@
           lnk.href = "admin.html?order=" + encodeURIComponent(r.id);
           td1.appendChild(lnk);
           if (dOnly) td1.appendChild(el("span", "sub-text", dOnly));
+          td1.appendChild(el("span", tier === 1 ? "tier-tag tier-1" : "tier-tag tier-2", tier === 1 ? "ชั้นที่ 1" : "ชั้นที่ 2"));
 
           var td2 = el("td");
           td2.appendChild(el("b", "", bags.toLocaleString() + " กระสอบ"));
@@ -390,7 +431,9 @@
 
           var td3 = el("td");
           td3.appendChild(el("span", "credit-val", "+" + comm.toLocaleString() + " บ."));
-          td3.appendChild(el("span", "sub-text", r.customer_name || "-"));
+          var buyerInfo = r.customer_name || "-";
+          if (tier === 2) buyerInfo += " (ผ่าน " + normCode(r.ref_code) + ")";
+          td3.appendChild(el("span", "sub-text", buyerInfo));
 
           var td4 = el("td");
           var done = r.status === "paid" || r.status === "approved";
@@ -410,7 +453,7 @@
         sumEl.appendChild(document.createTextNode("รหัสผู้แนะนำของคุณ: "));
         sumEl.appendChild(el("b", "", myId));
         sumEl.appendChild(el("br"));
-        sumEl.appendChild(document.createTextNode("ยอดแนะนำสะสม: "));
+        sumEl.appendChild(document.createTextNode("ยอดสะสมรวม 2 ชั้น: "));
         sumEl.appendChild(el("b", "", totalBags.toLocaleString() + " กระสอบ"));
         sumEl.appendChild(document.createTextNode(" (" + totalComm.toLocaleString() + " บาท)"));
       } else {
@@ -419,24 +462,29 @@
     }
 
     async function loadCloudOrders() {
+      var headers = {
+        apikey: SUPABASE_KEY,
+        Authorization: "Bearer " + SUPABASE_KEY
+      };
       try {
-        var url = SUPABASE_URL +
-          "/orders?select=id,created_at,ref_code,order_detail,amount,bags,commission,customer_name,customer_phone,status&order=id.desc&limit=100&apikey=" +
-          encodeURIComponent(SUPABASE_KEY);
-        var res = await fetch(url, {
-          headers: {
-            apikey: SUPABASE_KEY,
-            Authorization: "Bearer " + SUPABASE_KEY
-          }
-        });
-        if (!res.ok) {
-          renderAll(new Array(), "HTTP " + res.status);
+        var [ordRes, memRes, pvRes] = await Promise.all([
+          fetch(SUPABASE_URL + "/orders?select=id,created_at,ref_code,order_detail,amount,bags,commission,customer_name,customer_phone,status&order=id.desc&limit=200", { headers: headers }),
+          fetch(SUPABASE_URL + "/members?select=member_id,name,referrer", { headers: headers }),
+          fetch(SUPABASE_URL + "/accounting_entries?select=order_id,ref_code,amount,type&type=eq.PV", { headers: headers })
+        ]);
+
+        if (!ordRes.ok) {
+          renderAll([], [], [], "HTTP " + ordRes.status);
           return;
         }
-        var data = await res.json();
-        renderAll(data, "");
+
+        var orders = await ordRes.json();
+        var members = memRes.ok ? await memRes.json() : [];
+        var pvEntries = pvRes.ok ? await pvRes.json() : [];
+
+        renderAll(orders, members, pvEntries, "");
       } catch (e) {
-        renderAll(new Array(), e.message);
+        renderAll([], [], [], e.message);
       }
     }
 

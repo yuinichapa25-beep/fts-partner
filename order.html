@@ -184,7 +184,6 @@
 
   <script>
     const SCRIPT_URL =  "https://" + "script." + "google.com" + "/macros/s/AKfycbxGEGZjPH9xAitBPl6_C64GgPBK55E9Z6Ppgs_ShfZ2Bxlu6nDltEMwYiiZLF0cSm/exec";
-";
     const LINE_OA_ID = "@300tvzwn";
 
     const orderDetailEl = document.getElementById("orderDetail");
@@ -475,7 +474,21 @@ async function sendOrderToLine() {
     const slipFile = document.getElementById("slipInput")?.files?.[0]?.name || "แนบในแชท";
 
     const bags = countBags(orderDetail);
-    const bagCommission = bags * RATE_PER_BAG;
+    const bagCommission = calcCommissionByItems(orderDetail, bags);
+  function calcCommissionByItems(detailText, totalBags) {
+  let sum = 0;
+  let matched = false;
+  const regex = /\b(C0[1-6]|OC0[1-3]|A01|S01|P0[1-6])\b[^\n]*?(?:จำนวน\s*|[xX×]\s*)(\d+)/g;
+  let m;
+  while ((m = regex.exec(detailText)) !== null) {
+    matched = true;
+    const code = m[1].toUpperCase();
+    const qty = parseInt(m[2], 10) || 0;
+    const rate = (code === "A01" || code === "S01") ? 40 : 20;
+    sum += qty * rate;
+  }
+  return matched ? sum : (totalBags * 20);
+}
 
       await saveReferralOrder({
    ref_code: refCode || null,

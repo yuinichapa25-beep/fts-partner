@@ -66,6 +66,7 @@
         border-radius: 10px;
         font-size: 15px;
         margin: 10px 0;
+        box-sizing: border-box;
       }
       .btn-primary {
         width: 100%;
@@ -122,6 +123,32 @@
         font-size: 13px;
       }
       .summary strong { display: block; font-size: 18px; color: #14532d; margin-bottom: 2px; }
+      .export-bar {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid #e2e8f0;
+        align-items: center;
+      }
+      .export-bar input[type="month"] {
+        padding: 8px 10px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        font-size: 13px;
+        flex: 1;
+      }
+      .btn-export {
+        padding: 8px 12px;
+        border: none;
+        border-radius: 8px;
+        background: #14532d;
+        color: #fff;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+      }
     </style>
   </head>
   <body>
@@ -149,6 +176,10 @@
           <div><strong id="cntApproved">0</strong>รอจ่ายค่าแนะนำ</div>
           <div><strong id="cntPaid">0</strong>จ่ายแล้ว</div>
         </div>
+        <div class="export-bar">
+          <input type="month" id="exportMonth" />
+          <button type="button" class="btn-export" onclick="exportAccountingCSV()">ส่งออกบัญชี CSV</button>
+        </div>
       </div>
 
       <div class="card">
@@ -162,6 +193,7 @@
       const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN2enFncmFpcHpvdmpjcHRwbXhkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0OTUzMTUsImV4cCI6MjExMzA3MTMxNX0.Lkj0EXajx0U0zEAA_7IWvqW4L0wb9gRnQzlPY8iROgo";
       const ADMIN_PASS = "379975";
       const SESSION_KEY = "fts_admin_ok";
+      let cachedOrders = [];
 
       function statusText(st) {
         if (st === "paid") return "จ่ายค่าแนะนำแล้ว";
@@ -169,70 +201,74 @@
         return "รอตรวจสอบสลิป";
       }
 
-     const PRICE_BY_CODE = {
-  C01: 660, // แก้เป็นราคาต่อกระสอบของ C01 (15-3-3)
-  C02: 760, // แก้เป็นราคาต่อกระสอบของ C02 (19-4-4)
-  C03: 860, // แก้เป็นราคาต่อกระสอบของ C03 (30-3-3)
-  C04: 980, // แก้เป็นราคาต่อกระสอบของ C04 (16-16-16)
-  C05: 760, // แก้เป็นราคาต่อกระสอบของ C05 (5-5-25)
-  C06: 960  // แก้เป็นราคาต่อกระสอบของ C06 (14-8-24)
-};
+      const PRICE_BY_CODE = {
+        C01: 660, // 15-3-3
+        C02: 760, // 19-4-4
+        C03: 860, // 30-3-3
+        C04: 980, // 16-16-16
+        C05: 760, // 5-5-25
+        C06: 960  // 14-8-24
+      };
 
-function formatItemsTable(itemsText) {
-  const text = String(itemsText || "").trim();
-  if (!text || text === "-") return "<div>สินค้า: -</div>";
+      function formatItemsTable(itemsText) {
+        const text = String(itemsText || "").trim();
+        if (!text || text === "-") return "<div>สินค้า: -</div>";
 
-  const regex = /([A-Za-z0-9-]+)\s+(.+?)\s+จำนวน\s*(\d+)\s*กระสอบ(?:\s*(?:ราคา|รวม|เป็นเงิน)?\s*([\d,]+(?:\.\d+)?)\s*(?:บาท|บ\.)?)?/g;
-  const rows = [];
-  let match;
+        const regex = /([A-Za-z0-9-]+)\s+(.+?)\s+จำนวน\s*(\d+)\s*กระสอบ(?:\s*(?:ราคา|รวม|เป็นเงิน)?\s*([\d,]+(?:\.\d+)?)\s*(?:บาท|บ\.)?)?/g;
+        const rows = [];
+        let match;
 
-  while ((match = regex.exec(text)) !== null) {
-    const code = match[1].trim().toUpperCase();
-    const fullName = match[2].trim();
-    const qty = Number(match[3].trim()) || 1;
-    const formulaMatch = fullName.match(/สูตร\s*([0-9]+-[0-9]+-[0-9]+)/);
-    const formula = formulaMatch ? formulaMatch[1] : fullName;
+        while ((match = regex.exec(text)) !== null) {
+          const code = match[1].trim().toUpperCase();
+          const fullName = match[2].trim();
+          const qty = Number(match[3].trim()) || 1;
+          const formulaMatch = fullName.match(/สูตร\s*([0-9]+-[0-9]+-[0-9]+)/);
+          const formula = formulaMatch ? formulaMatch[1] : fullName;
 
-    const rawPrice = match[4] ? Number(match[4].replace(/,/g, "")) : 0;
-    const fallbackPrice = (PRICE_BY_CODE[code] || 0) * qty;
-    const finalPrice = rawPrice || fallbackPrice;
-    const priceText = finalPrice
-      ? finalPrice.toLocaleString("th-TH", { minimumFractionDigits: 2 })
-      : "-";
+          const rawPrice = match[4] ? Number(match[4].replace(/,/g, "")) : 0;
+          const fallbackPrice = (PRICE_BY_CODE[code] || 0) * qty;
+          const finalPrice = rawPrice || fallbackPrice;
+          const priceText = finalPrice
+            ? finalPrice.toLocaleString("th-TH", { minimumFractionDigits: 2 })
+            : "-";
 
-    rows.push(
-      "<tr>" +
-        "<td>" + code + "</td>" +
-        "<td>" + formula + "</td>" +
-        "<td style='text-align:right;'>" + qty + "</td>" +
-        "<td style='text-align:right;'>" + priceText + "</td>" +
-      "</tr>"
-    );
-  }
+          rows.push(
+            "<tr>" +
+              "<td>" + code + "</td>" +
+              "<td>" + formula + "</td>" +
+              "<td style='text-align:right;'>" + qty + "</td>" +
+              "<td style='text-align:right;'>" + priceText + "</td>" +
+            "</tr>"
+          );
+        }
 
-  if (!rows.length) {
-    return "<div>สินค้า: " + text + "</div>";
-  }
+        if (!rows.length) {
+          return "<div>สินค้า: " + text + "</div>";
+        }
 
-  return (
-    "<table class='order-table'>" +
-      "<thead>" +
-        "<tr>" +
-          "<th>รหัส</th>" +
-          "<th>สูตร</th>" +
-          "<th>จำนวนกระสอบ</th>" +
-          "<th>ราคา</th>" +
-        "</tr>" +
-      "</thead>" +
-      "<tbody>" + rows.join("") + "</tbody>" +
-    "</table>"
-  );
-}       
+        return (
+          "<table class='order-table'>" +
+            "<thead>" +
+              "<tr>" +
+                "<th>รหัส</th>" +
+                "<th>สูตร</th>" +
+                "<th>จำนวนกระสอบ</th>" +
+                "<th>ราคา</th>" +
+              "</tr>" +
+            "</thead>" +
+            "<tbody>" + rows.join("") + "</tbody>" +
+          "</table>"
+        );
+      }
 
       function showPanel() {
         document.getElementById("loginBox").style.display = "none";
         document.getElementById("adminPanel").style.display = "block";
         document.getElementById("logoutAdminBtn").style.display = "inline-block";
+        const monthInput = document.getElementById("exportMonth");
+        if (monthInput && !monthInput.value) {
+          monthInput.value = new Date().toISOString().slice(0, 7);
+        }
         loadOrders();
       }
 
@@ -252,7 +288,60 @@ function formatItemsTable(itemsText) {
         location.reload();
       }
 
+      // สร้างรายการบัญชีอัตโนมัติ (RV / PV) และกันซ้ำด้วย on_conflict
+      async function createAccountingEntry(order, entryType) {
+        if (!order) return;
+        const isRV = entryType === "RV";
+        const bags = Number(order.bags) || 0;
+        const commission = Number(order.commission) || bags * 20;
+        const amount = isRV ? (Number(String(order.amount || 0).replace(/,/g, "")) || 0) : commission;
+        // ถ้าเป็นรายจ่าย PV แต่ไม่มีผู้แนะนำหรือยอดเป็น 0 ให้ข้าม
+        if (!isRV && (!order.ref_code || amount <= 0)) return;
+
+        const payload = {
+          entry_date: new Date().toISOString().split("T")[0],
+          doc_no: entryType + "-" + order.id,
+          entry_type: entryType,
+          order_id: String(order.id),
+          ref_code: order.ref_code || null,
+          description: isRV
+            ? "รับชำระค่าปุ๋ย ออเดอร์ #" + order.id + " (" + (order.customer_name || "-") + ")"
+            : "จ่ายค่าแนะนำ (" + bags + " กระสอบ) รหัส " + order.ref_code + " ออเดอร์ #" + order.id,
+          amount: amount
+        };
+
+        try {
+          const res = await fetch(
+            SUPABASE_URL + "/accounting_entries?on_conflict=order_id,entry_type&apikey=" + encodeURIComponent(SUPABASE_KEY),
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                apikey: SUPABASE_KEY,
+                Authorization: "Bearer " + SUPABASE_KEY,
+                Prefer: "resolution=ignore-duplicates,return=minimal"
+              },
+              body: JSON.stringify(payload)
+            }
+          );
+          if (!res.ok) {
+            console.error("บันทึกบัญชีไม่สำเร็จ:", await res.text());
+          }
+        } catch (err) {
+          console.error("เชื่อมต่อตารางบัญชีไม่ได้:", err);
+        }
+      }
+
       async function updateOrderStatus(orderId, nextStatus) {
+        const orderObj = cachedOrders.find((o) => String(o.id) === String(orderId));
+        const bags = orderObj ? (Number(orderObj.bags) || 0) : 0;
+        const computedComm = orderObj ? (Number(orderObj.commission) || bags * 20) : 0;
+
+        const updatePayload = { status: nextStatus };
+        if (nextStatus === "paid") {
+          updatePayload.commission = computedComm;
+        }
+
         try {
           const res = await fetch(
             SUPABASE_URL + "/orders?id=eq." + encodeURIComponent(orderId) + "&apikey=" + encodeURIComponent(SUPABASE_KEY),
@@ -264,7 +353,7 @@ function formatItemsTable(itemsText) {
                 Authorization: "Bearer " + SUPABASE_KEY,
                 Prefer: "return=minimal"
               },
-              body: JSON.stringify({ status: nextStatus })
+              body: JSON.stringify(updatePayload)
             }
           );
           if (!res.ok) {
@@ -272,9 +361,82 @@ function formatItemsTable(itemsText) {
             alert("อัปเดตไม่สำเร็จ (HTTP " + res.status + "): " + errText.slice(0, 120));
             return;
           }
+
+          if (orderObj) {
+            orderObj.commission = computedComm;
+            if (nextStatus === "approved") {
+              await createAccountingEntry(orderObj, "RV");
+            } else if (nextStatus === "paid") {
+              await createAccountingEntry(orderObj, "PV");
+            }
+          }
+
           loadOrders();
         } catch (e) {
           alert("เชื่อมต่อไม่ได้: " + e.message);
+        }
+      }
+
+      async function exportAccountingCSV() {
+        const monthVal = document.getElementById("exportMonth").value;
+        if (!monthVal) {
+          alert("กรุณาเลือกเดือนที่ต้องการส่งออก");
+          return;
+        }
+
+        const startDate = monthVal + "-01";
+        const endDate = monthVal + "-31";
+
+        try {
+          const res = await fetch(
+            SUPABASE_URL +
+              "/accounting_entries?entry_date=gte." + startDate +
+              "&entry_date=lte." + endDate +
+              "&order=entry_date.asc,created_at.asc&apikey=" + encodeURIComponent(SUPABASE_KEY),
+            {
+              headers: {
+                apikey: SUPABASE_KEY,
+                Authorization: "Bearer " + SUPABASE_KEY
+              }
+            }
+          );
+
+          if (!res.ok) {
+            alert("ดึงข้อมูลบัญชีไม่สำเร็จ (HTTP " + res.status + ")");
+            return;
+          }
+
+          const rows = await res.json();
+          if (!rows || !rows.length) {
+            alert("ไม่พบรายการบัญชีในเดือน " + monthVal);
+            return;
+          }
+
+          const headers = ["วันที่", "เลขที่เอกสาร", "ประเภท", "เลขออเดอร์", "รหัสผู้แนะนำ", "รายละเอียด", "จำนวนเงิน (บาท)"];
+          const csvLines = [headers.join(",")];
+
+          rows.forEach((r) => {
+            const line = [
+              r.entry_date || "",
+              r.doc_no || "",
+              r.entry_type === "RV" ? "รายรับ (RV)" : "รายจ่ายค่าแนะนำ (PV)",
+              '"' + (r.order_id || "") + '"',
+              '"' + (r.ref_code || "-") + '"',
+              '"' + String(r.description || "").replace(/"/g, '""') + '"',
+              r.amount || 0
+            ];
+            csvLines.push(line.join(","));
+          });
+
+          const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "FTS_Accounting_" + monthVal + ".csv";
+          a.click();
+          URL.revokeObjectURL(url);
+        } catch (e) {
+          alert("ส่งออก CSV ไม่สำเร็จ: " + e.message);
         }
       }
 
@@ -298,6 +460,8 @@ function formatItemsTable(itemsText) {
             return;
           }
           const rows = await res.json();
+          cachedOrders = rows;
+
           document.getElementById("cntPending").textContent = rows.filter((r) => r.status !== "approved" && r.status !== "paid").length;
           document.getElementById("cntApproved").textContent = rows.filter((r) => r.status === "approved").length;
           document.getElementById("cntPaid").textContent = rows.filter((r) => r.status === "paid").length;
@@ -311,7 +475,7 @@ function formatItemsTable(itemsText) {
             const dt = r.created_at ? new Date(r.created_at).toLocaleString("th-TH") : "-";
             const bags = Number(r.bags) || 0;
             const comm = Number(r.commission) || bags * 20;
-                     const approveBtn = r.status !== "approved"
+            const approveBtn = r.status !== "approved"
               ? "<button type='button' class='btn-approve' onclick='updateOrderStatus(" + r.id + ", \"approved\")'>ยืนยันสลิป</button>"
               : "";
             const paidBtn =
@@ -321,7 +485,7 @@ function formatItemsTable(itemsText) {
               : "";
 
             return (
-              "<div id='order-" + r.it +"' class='order-item'>" +
+              "<div id='order-" + r.id + "' class='order-item'>" +
                 "<div><strong>ออเดอร์ #" + (r.id || "-") + "</strong> (" + statusText(r.status) + ")</div>" +
                 "<div>เวลา: " + dt + "</div>" +
                 formatItemsTable(r.order_detail) +
@@ -331,15 +495,17 @@ function formatItemsTable(itemsText) {
                 btns +
               "</div>"
             );
-          }).join("");const targetOrder = new URLSearchParams(window.location.search).get("order");
-if (targetOrder) {
-  const targetEl = document.getElementById("order-" + targetOrder);
-  if (targetEl) {
-    targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
-    targetEl.style.outline = "3px solid #f59e0b";
-    targetEl.style.backgroundColor = "#fffbeb";
-  }
-}
+          }).join("");
+
+          const targetOrder = new URLSearchParams(window.location.search).get("order");
+          if (targetOrder) {
+            const targetEl = document.getElementById("order-" + targetOrder);
+            if (targetEl) {
+              targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+              targetEl.style.outline = "3px solid #f59e0b";
+              targetEl.style.backgroundColor = "#fffbeb";
+            }
+          }
         } catch (e) {
           listEl.textContent = "เชื่อมต่อไม่ได้: " + e.message;
         }
@@ -351,3 +517,4 @@ if (targetOrder) {
     </script>
   </body>
 </html>
+

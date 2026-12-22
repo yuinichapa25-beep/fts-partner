@@ -176,11 +176,22 @@
           <div><strong id="cntApproved">0</strong>รอจ่ายค่าแนะนำ</div>
           <div><strong id="cntPaid">0</strong>จ่ายแล้ว</div>
         </div>
-        <div class="export-bar">
-          <input type="month" id="exportMonth" />
+                <div class="export-bar">
+          <input type="month" id="exportMonth" onchange="loadAccountingSummary()" />
           <button type="button" class="btn-export" onclick="exportAccountingCSV()">ส่งออกบัญชี CSV</button>
         </div>
-      </div>
+
+        <div class="summary" style="margin-top: 10px;">
+          <div style="background:#ecfdf5;">
+            <strong id="sumRV" style="color:#15803d;">0</strong>รายรับ (RV)
+          </div>
+          <div style="background:#fef2f2;">
+            <strong id="sumPV" style="color:#b91c1c;">0</strong>รายจ่าย (PV)
+          </div>
+          <div style="background:#eff6ff;">
+            <strong id="sumNet" style="color:#0369a1;">0</strong>ยอดสุทธิ
+          </div>
+        </div>
 
       <div class="card">
         <h2 style="margin:0 0 6px 0;font-size:16px;color:#0369a1;">รายการสั่งซื้อและค่าแนะนำ</h2>

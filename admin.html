@@ -569,26 +569,42 @@
         }
       }
 
-      async function loadOrders() {
+           async function loadOrders() {
         const listEl = document.getElementById("ordersList");
         listEl.textContent = "กำลังโหลดข้อมูล...";
         try {
-          const res = await fetch(
-            SUPABASE_URL +
-              "/orders?select=id,created_at,ref_code,order_detail,amount,bags,commission,customer_name,customer_phone,status&order=id.desc&limit=100&apikey=" +
-              encodeURIComponent(SUPABASE_KEY),
-            {
-              headers: {
-                apikey: SUPABASE_KEY,
-                Authorization: "Bearer " + SUPABASE_KEY
-              }
-            }
-          );
-          if (!res.ok) {
-            listEl.textContent = "โหลดข้อมูลไม่สำเร็จ (HTTP " + res.status + ")";
+          // 1. ดึงข้อมูลออเดอร์ และข้อมูลสมาชิกพร้อมกัน
+          const [orderRes, memberRes] = await Promise.all([
+            fetch(
+              SUPABASE_URL +
+                "/orders?select=id,created_at,ref_code,order_detail,amount,bags,commission,customer_name,customer_phone,status&order=id.desc&limit=100&apikey=" +
+                encodeURIComponent(SUPABASE_KEY),
+              { headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY } }
+            ),
+            fetch(
+              SUPABASE_URL +
+                "/members?select=member_id,referrer&apikey=" +
+                encodeURIComponent(SUPABASE_KEY),
+              { headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY } }
+            )
+          ]);
+
+          if (!orderRes.ok) {
+            listEl.textContent = "โหลดข้อมูลไม่สำเร็จ (HTTP " + orderRes.status + ")";
             return;
           }
-          const rows = await res.json();
+
+          const rows = await orderRes.json();
+          const members = memberRes.ok ? await memberRes.json() : [];
+
+          // สร้างตารางจับคู่สายงาน (ใครแนะนำใคร)
+          const referrerMap = {};
+          (members || []).forEach(function (m) {
+            if (m.member_id) {
+              referrerMap[String(m.member_id).trim()] = String(m.referrer || "").trim();
+            }
+          });
+
           cachedOrders = rows;
 
           document.getElementById("cntPending").textContent = rows.filter((r) => r.status !== "approved" && r.status !== "paid").length;
@@ -603,15 +619,44 @@
           listEl.innerHTML = rows.map(function (r) {
             const dt = r.created_at ? new Date(r.created_at).toLocaleString("th-TH") : "-";
             const bags = Number(r.bags) || 0;
-            const comm = Number(r.commission) || bags * 20;
+            const tier1Code = String(r.ref_code || "").trim();
+            let tier2Code = tier1Code ? (referrerMap[tier1Code] || "") : "";
+
+            // กรองค่าว่างหรือรหัสซ้ำตัวเอง
+            if (!tier2Code || tier2Code === "-" || tier2Code.toUpperCase() === "ADMIN" || tier2Code === tier1Code) {
+              tier2Code = "";
+            }
+
+            const commTier1 = tier1Code ? bags * 20 : 0;
+            const commTier2 = tier2Code ? bags * 5 : 0;
+            const totalComm = r.status === "paid" && Number(r.commission) > 0
+              ? Number(r.commission)
+              : (commTier1 + commTier2);
+
             const approveBtn = r.status !== "approved"
               ? "<button type='button' class='btn-approve' onclick='updateOrderStatus(" + r.id + ", \"approved\")'>ยืนยันสลิป</button>"
               : "";
             const paidBtn =
-              "<button type='button' class='btn-paid' onclick='updateOrderStatus(" + r.id + ", \"paid\")'>จ่ายค่ากระสอบแล้ว (" + comm.toLocaleString() + " บ.)</button>";
+              "<button type='button' class='btn-paid' onclick='updateOrderStatus(" + r.id + ", \"paid\")'>จ่ายค่ากระสอบแล้ว (" + totalComm.toLocaleString() + " บ.)</button>";
             const btns = r.status !== "paid"
               ? "<div class='actions'>" + approveBtn + paidBtn + "</div>"
               : "";
+
+            // สร้างข้อความแสดงค่าแนะนำแบบ 2 ชั้น
+            let refDisplayHtml = "";
+            if (!tier1Code) {
+              refDisplayHtml = "<div>รหัสผู้แนะนำ: - | ค่าแนะนำ: 0 บาท</div>";
+            } else {
+              refDisplayHtml =
+                "<div>ผู้แนะนำชั้นที่ 1: <strong>" + tier1Code + "</strong> (" + commTier1.toLocaleString() + " บาท)</div>";
+              if (tier2Code) {
+                refDisplayHtml +=
+                  "<div>ผู้แนะนำชั้นที่ 2: <strong>" + tier2Code + "</strong> (" + commTier2.toLocaleString() + " บาท) | รวม: <strong>" + totalComm.toLocaleString() + " บาท</strong></div>";
+              } else {
+                refDisplayHtml +=
+                  "<div style='color:#64748b;font-size:13px;'>ผู้แนะนำชั้นที่ 2: ไม่มี (รวม: " + totalComm.toLocaleString() + " บาท)</div>";
+              }
+            }
 
             return (
               "<div id='order-" + r.id + "' class='order-item'>" +
@@ -619,7 +664,7 @@
                 "<div>เวลา: " + dt + "</div>" +
                 formatItemsTable(r.order_detail) +
                 "<div>จำนวน: " + bags + " กระสอบ | ยอดโอน: " + (r.amount || "-") + "</div>" +
-                "<div>รหัสผู้แนะนำ: " + (r.ref_code || "-") + " | ค่าแนะนำ: " + comm.toLocaleString() + " บาท</div>" +
+                refDisplayHtml +
                 "<div>ผู้ซื้อสินค้า: " + (r.customer_name || "-") + " (" + (r.customer_phone || "-") + ")</div>" +
                 btns +
               "</div>"

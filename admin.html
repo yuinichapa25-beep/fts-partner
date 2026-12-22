@@ -377,7 +377,7 @@
         }
       }
 
-      async function exportAccountingCSV() {
+            async function exportAccountingCSV() {
         const monthVal = document.getElementById("exportMonth").value;
         if (!monthVal) {
           alert("กรุณาเลือกเดือนที่ต้องการส่งออก");
@@ -415,7 +415,17 @@
           const headers = ["วันที่", "เลขที่เอกสาร", "ประเภท", "เลขออเดอร์", "รหัสผู้แนะนำ", "รายละเอียด", "จำนวนเงิน (บาท)"];
           const csvLines = [headers.join(",")];
 
+          let totalRV = 0;
+          let totalPV = 0;
+
           rows.forEach((r) => {
+            const amt = Number(r.amount) || 0;
+            if (r.entry_type === "RV") {
+              totalRV += amt;
+            } else if (r.entry_type === "PV") {
+              totalPV += amt;
+            }
+
             const line = [
               r.entry_date || "",
               r.doc_no || "",
@@ -423,10 +433,18 @@
               '"' + (r.order_id || "") + '"',
               '"' + (r.ref_code || "-") + '"',
               '"' + String(r.description || "").replace(/"/g, '""') + '"',
-              r.amount || 0
+              amt
             ];
             csvLines.push(line.join(","));
           });
+
+          const netTotal = totalRV - totalPV;
+
+          // เพิ่มบรรทัดสรุปยอดรวมท้ายไฟล์ CSV
+          csvLines.push("");
+          csvLines.push(',,,,,"รวมรายรับ (RV)",' + totalRV);
+          csvLines.push(',,,,,"รวมรายจ่ายค่าแนะนำ (PV)",' + totalPV);
+          csvLines.push(',,,,,"ยอดสุทธิ (รายรับ - รายจ่าย)",' + netTotal);
 
           const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
           const url = URL.createObjectURL(blob);

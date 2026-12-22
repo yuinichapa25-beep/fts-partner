@@ -48,15 +48,16 @@
 
   <div class="container" id="productList"></div>
 
-  <div class="cart-bar">
+    <div class="cart-bar">
     <div class="cart-inner">
       <div class="cart-summary">
-        รวม <span id="totalQty">0</span> กระสอบ<br>
+        รวม <span id="totalQty">0</span> กระสอบ | ค่าแนะนำ <span id="totalComm" style="color:#d97706;font-weight:700;">0</span> บาท<br>
         ยอดรวม <strong id="totalPrice">0</strong> บาท
       </div>
       <button class="checkout-btn" onclick="openSummary()">สรุปตะกร้า</button>
     </div>
   </div>
+
 
   <div class="modal" id="summaryModal">
     <div class="modal-box">
@@ -123,13 +124,16 @@
     function updateTotalsOnly() {
       let totalQty = 0;
       let totalPrice = 0;
+      let totalComm = 0;
       PRODUCTS.forEach(p => {
         const qty = cart[p.id] || 0;
         totalQty += qty;
         totalPrice += qty * p.price;
+        totalComm += qty * p.comm;
       });
       document.getElementById("totalQty").textContent = totalQty.toLocaleString();
       document.getElementById("totalPrice").textContent = totalPrice.toLocaleString();
+      document.getElementById("totalComm").textContent = totalComm.toLocaleString();
     }
 
     function changeQty(id, delta) {
@@ -193,26 +197,31 @@
       document.getElementById("orderStatus").textContent = "";
 
       const member = getMemberLabel();
-            memberEl.textContent = member ? "สมาชิก: " + member : "";
+      memberEl.textContent = member ? "สมาชิก: " + member : "";
 
       const selected = PRODUCTS.filter(p => (cart[p.id] || 0) > 0);
       if (selected.length === 0) {
         itemsEl.innerHTML = "<p style='font-size:13px;color:#6b7280;'>ยังไม่มีสินค้าในตะกร้า</p>";
-        totalsEl.textContent = "";
+        totalsEl.innerHTML = "";
       } else {
         let sumPrice = 0;
+        let sumComm = 0;
         itemsEl.innerHTML = selected.map(p => {
           const q = cart[p.id];
           const linePrice = q * p.price;
+          const lineComm = q * p.comm;
           sumPrice += linePrice;
+          sumComm += lineComm;
           return (
             "<div class='summary-item'>" +
-              "<span style='flex:1;'>" + p.id + " " + p.name + " (x" + q + ")</span>" +
+              "<span style='flex:1;'>" + p.id + " " + p.name + " (x" + q + ")<br><small style='color:#d97706;'>ค่าแนะนำ +" + lineComm.toLocaleString() + " บ.</small></span>" +
               "<span style='white-space:nowrap;font-weight:600;'>" + linePrice.toLocaleString() + " บ.</span>" +
             "</div>"
           );
         }).join("");
-        totalsEl.textContent = "ยอดรวมสุทธิ: " + sumPrice.toLocaleString() + " บาท";
+        totalsEl.innerHTML = 
+          "ยอดรวมสุทธิ: " + sumPrice.toLocaleString() + " บาท<br>" +
+          "<span style='color:#d97706;'>ค่าแนะนำที่ได้รับรวม: " + sumComm.toLocaleString() + " บาท</span>";
       }
       document.getElementById("summaryModal").classList.add("open");
     }

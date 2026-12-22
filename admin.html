@@ -688,6 +688,77 @@
       if (sessionStorage.getItem(SESSION_KEY) === "1") {
         showPanel();
       }
-    </script>
-  </body>
+    async function exportAccountingCSV() {
+  const monthVal = document.getElementById("exportMonth").value;
+  if (!monthVal) {
+    alert("กรุณาเลือกเดือนก่อนส่งออกครับ");
+    return;
+  }
+
+  const startDate = monthVal + "-01";
+  const endDate = monthVal + "-31";
+
+  try {
+    const res = await fetch(
+      SUPABASE_URL +
+      "/accounting_entries?select=*&entry_date=gte." + startDate +
+      "&entry_date=lte." + endDate +
+      "&order=entry_date.asc&apikey=" + encodeURIComponent(SUPABASE_KEY),
+      {
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: "Bearer " + SUPABASE_KEY
+        }
+      }
+    );
+
+    if (!res.ok) throw new Error("ดึงข้อมูลไม่สำเร็จ (" + res.status + ")");
+    const rows = await res.json();
+
+    if (!rows || rows.length === 0) {
+      alert("ไม่พบข้อมูลบัญชีในเดือน " + monthVal);
+      return;
+    }
+
+    // ดึงชื่อคอลัมน์ทั้งหมดจากฐานข้อมูลอัตโนมัติ
+    const headers = Object.keys(rows[0]);
+    const csvLines = [headers.join(",")];
+
+    let totalRV = 0;
+    let totalPV = 0;
+
+    rows.forEach(row => {
+      if (row.entry_type === "RV") totalRV += Number(row.amount || 0);
+      if (row.entry_type === "PV") totalPV += Number(row.amount || 0);
+
+      const line = headers.map(key => {
+        const val = row[key] === null || row[key] === undefined ? "" : String(row[key]);
+        return `"${val.replace(/"/g, '""')}"`;
+      });
+      csvLines.push(line.join(","));
+    });
+
+    // เพิ่มสรุปยอดท้ายไฟล์
+    csvLines.push("");
+    csvLines.push(`"รวมรายรับ (RV)","${totalRV}"`);
+    csvLines.push(`"รวมรายจ่าย (PV)","${totalPV}"`);
+    csvLines.push(`"ยอดสุทธิ","${totalRV - totalPV}"`);
+
+    // สั่งดาวน์โหลดไฟล์ (รองรับทั้งมือถือ iPhone/Android และคอมพิวเตอร์)
+    const csvContent = "\uFEFF" + csvLines.join("\n");
+    const encodedUri = "data:text/csv;charset=utf-8," + encodeURIComponent(csvContent);
+
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `FTS_Accounting_${monthVal}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+  } catch (e) {
+    alert("ส่งออกไม่สำเร็จ: " + e.message);
+  }
+}
+</script>
+</body>
 </html>

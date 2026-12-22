@@ -555,13 +555,15 @@
           csvLines.push(',,,,,"รวมรายจ่ายค่าแนะนำ (PV)",' + totalPV);
           csvLines.push(',,,,,"ยอดสุทธิ (รายรับ - รายจ่าย)",' + netTotal);
 
-          const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = "FTS_Accounting_" + monthVal + ".csv";
-          a.click();
-          URL.revokeObjectURL(url);
+               const csvContent = "\uFEFF" + csvLines.join("\n");
+       const encodedUri = "data:text/csv;charset=utf-8," + encodeURIComponent(csvContent);
+       const a = document.createElement("a");
+       a.setAttribute("href", encodedUri);
+       a.setAttribute("download", "FTS_Accounting_" + monthVal + ".csv");
+       document.body.appendChild(a);
+       a.click();
+       document.body.removeChild(a);
+
         } catch (e) {
           alert("ส่งออก CSV ไม่สำเร็จ: " + e.message);
         }
